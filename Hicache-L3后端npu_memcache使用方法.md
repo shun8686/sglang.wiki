@@ -1,11 +1,10 @@
+# 启动memcache
+在一个P节点启动memcache
+
 Sglang容器内执行如下命令，启动memcache
 ```shell
 python -m sglang.srt.mem_cache.storage.npu_memcache.start_meta_service --config_path metaservice_config.json
 ```
-日志打印：
-2026-09-21 06:49:25.248660 INFO [209-209][MMC mmc_meta_service_process.cpp:197 ResolveAllUrlDomains] start resolving all URL domains.
-2026-09-21 06:49:25,248 [INFO] npu_memcache.start_meta_service: MetaService setup succeeded with config=metaservice_config.json
-Meta service log level 1, log path: /var/log/memcache_hybrid/logs/mmc-meta.log, audit log path: /var/log/memcache_hybrid/logs/mmc-meta-audit.log, log rotation file size: 20971520, log rotation file count: 50
 
 metaservice_config.json
 ```json
@@ -16,3 +15,13 @@ metaservice_config.json
     "log_level": "info"
 }
 ```
+
+# 启动Prefill
+增加参数
+```shell
+  --hicache-storage-backend npu_memcache \
+  --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5000", "config_store_url":"tcp://127.0.0.1:6000", "log_level":"info", "world_size":256, "protocol": "device_sdma", "dram_size": "1GB"}'
+```
+* protocol：A3上使用device_sdma，A5上使用device_urma
+
+
