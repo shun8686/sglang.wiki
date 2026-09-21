@@ -1,2 +1,4 @@
-`#!/bin/bash\n
-test`
+```shell
+#!/bin/bash
+ls
+```
