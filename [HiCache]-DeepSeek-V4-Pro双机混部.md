@@ -2,29 +2,35 @@
 ```
 #!/bin/bash
 
-# path
-MODEL_PATH=/home/weights/DeepSeek-V4-Pro-0813-w4a8
-SERVED_MODEL_NAME=dsv4
-SERVER_PORT=6677
-
-# ===== Cluster Config ===========================================
-# 每台机器: IP + HCCL 网卡名 (一一对应)
-NODE_IPS=(
-  "80.5.17.34"
-  "80.5.17.35"
-)
-HCCL_IFS=(
-  "enp34s0f1"
-  "eth2"
-)
-
-export GLOO_SOCKET_IFNAME=data0.3001
+detect_nic() {
+    local nic
+    nic=$(awk '
+        function is_virtual(name) {
+            return name ~ /^(lo|docker|tunl|cali|veth|br-|virbr|kube-|flannel|weave|cilium)/
+        }
+        NR > 2 {
+            split($1, a, ":"); ifname = a[1]
+            if (!is_virtual(ifname)) traffic[ifname] = $2 + $10
+        }
+        END {
+            best = ""; bestv = -1
+            for (i in traffic) if (traffic[i] > bestv) { best = i; bestv = traffic[i] }
+            if (best != "") print best
+        }' /proc/net/dev 2>/dev/null || true)
+    echo "${nic:-lo}"
+}
+NIC_NAME="${NIC_NAME:-$(detect_nic)}"
 
 # ===== Cleanup =====
 unset https_proxy http_proxy HTTPS_PROXY HTTP_PROXY ASCEND_LAUNCH_BLOCKING
 
+pkill -9 python  2>/dev/null || true
+pkill -9 sglang 2>/dev/null || true
+pkill -9 VLLM   2>/dev/null || true
+
 # ===== Environment =====
 echo performance | tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
+sysctl -w vm.swappiness=0
 sysctl -w vm.swappiness=0
 sysctl -w kernel.numa_balancing=0
 
@@ -32,6 +38,7 @@ source /usr/local/Ascend/ascend-toolkit/latest/opp/vendors/customize/bin/set_env
 source /usr/local/Ascend/ascend-toolkit/latest/opp/vendors/custom_transformer/bin/set_env.bash
 source /usr/local/Ascend/ascend-toolkit/latest/set_env.sh
 source /usr/local/Ascend/nnal/atb/set_env.sh
+
 
 export DEEPEP_HCCL_BUFFSIZE=1536
 export HCCL_CONNECT_TIMEOUT=300
@@ -55,6 +62,7 @@ export SGLANG_OPT_USE_TILELANG_MHC_PRE=False
 export SGLANG_OPT_DEEPGEMM_HC_PRENORM=False
 export SGLANG_OPT_USE_TILELANG_MHC_POST=False
 export SGLANG_OPT_FP8_WO_A_GEMM=False
+
 
 # [DEEPEP]
 export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=30
@@ -85,8 +93,22 @@ export SGLANG_DSPARK_ENABLE_MULTI_STREAM=0
 export SGLANG_DSPARK_QUANT_AUDIT=1
 export SGLANG_DSPARK_QUANT_AUDIT_STRICT=0
 
-NUM_NPUS_PER_NODE=8          # 每机 NPU 数
+# path
+MODEL_PATH=/home/weights/DeepSeek-V4-Pro-0813-w4a8
+SERVED_MODEL_NAME=dsv4
+SERVER_PORT=6677
 
+# ===== Cluster Config ===========================================
+# 每台机器: IP + HCCL 网卡名 (一一对应)
+NODE_IPS=(
+  "192.168.25.216"
+  "192.168.25.217"
+)
+
+NUM_NPUS_PER_NODE=16          # 每机 NPU 数
+
+export GLOO_SOCKET_IFNAME=${NIC_NAME}
+export HCCL_SOCKET_IFNAME="${NIC_NAME}"
 export HCCL_HOST_SOCKET_PORT_RANGE=auto
 # ================================================================
 
@@ -108,7 +130,6 @@ for i in "${!NODE_IPS[@]}"; do
   if [[ "$LOCAL_HOST1" == "${NODE_IPS[$i]}" || "$LOCAL_HOST2" == "${NODE_IPS[$i]}" ]]; then
     NODE_RANK="$i"
     SERVER_HOST="${NODE_IPS[$i]}"
-    export HCCL_SOCKET_IFNAME="${HCCL_IFS[$i]}"
     break
   fi
 done
@@ -119,7 +140,7 @@ if [[ -z "${NODE_RANK}" ]]; then
 fi
 
 echo "========================================"
-echo "Launching ${NNODES} Nodes"
+echo "Launching GLM5.2 ${NNODES} Nodes"
 echo "node-rank       : ${NODE_RANK}"
 echo "local IPs       : ${LOCAL_HOST1} ${LOCAL_HOST2}"
 echo "dist-init-addr  : ${DIST_INIT_ADDR}"
@@ -144,26 +165,19 @@ python3 -m sglang.launch_server --model-path ${MODEL_PATH} \
   --attention-backend ascend \
   --device npu \
   --watchdog-timeout 9000 \
-  --max-running-requests 160 \
-  --mem-fraction-static 0.86 \
+  --max-running-requests 64 \
+  --mem-fraction-static 0.8 \
   --quantization modelslim \
-  --max-prefill-tokens 2048000 \
   --chunked-prefill-size 65536 \
-  --kv-cache-dtype "fp8_e4m3" \
-  --dp ${DP_SIZE} \
-  --enable-dp-attention \
+  --kv-cache-dtype auto \
   --moe-dense-tp-size 1 \
-  --cuda-graph-bs 1 4 \
+  --cuda-graph-bs-decode 1 4 \
   --load-balance-method round_robin \
   --moe-a2a-backend deepep \
   --deepep-mode auto \
-  --context-len 133120 \
-  --speculative-algorithm DSPARK \
-  --speculative-draft-model-path "${MODEL_PATH}" \
-  --speculative-draft-model-quantization modelslim \
-  --speculative-draft-attention-backend ascend \
-  --speculative-num-draft-tokens 6 \--speculative-eagle-topk 1 --speculative-num-draft-tokens 3 \
   --enable-metrics \
+  --dp 16 \
+  --enable-dp-attention \
   --enable-dp-lm-head \
   --enable-hierarchical-cache \
   --hicache-io-backend kernel_ascend \
@@ -173,4 +187,9 @@ python3 -m sglang.launch_server --model-path ${MODEL_PATH} \
   --hicache-storage-backend npu_memcache \
   --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5000", "config_store_url":"tcp://127.0.0.1:6000", "log_level":"info", "world_size":256, "protocol": "device_sdma", "dram_size": "1GB"}'
 
+  #--speculative-algorithm DSPARK \
+  #--speculative-draft-model-path ${MODEL_PATH} \
+  #--speculative-draft-model-quantization modelslim \
+  #--speculative-draft-attention-backend ascend \
+  #--speculative-num-draft-tokens 6
 ```
