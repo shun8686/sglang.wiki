@@ -1,4 +1,4 @@
-# 服务启动参数
+# 服务启动参数 - A3
 ```shell
 #!/bin/bash
 
@@ -56,10 +56,10 @@ python3 -m sglang.launch_server \
     --reasoning-parser qwen3 \
     --tool-call-parser qwen3_coder \
     --enable-hierarchical-cache \
+    --hicache-io-backend kernel_ascend \
     --enable-cache-report \
     --hicache-ratio 2 \
-    --hicache-storage-backend npu_memcache \
     --hicache-write-policy write_through \
-    --hicache-io-backend kernel_ascend \
+    --hicache-storage-backend npu_memcache \
     --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5000", "config_store_url":"tcp://127.0.0.1:6000", "log_level":"info", "world_size":256, "protocol": "device_sdma", "dram_size": "1GB"}'
 ```
