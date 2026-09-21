@@ -2,6 +2,17 @@
 ```
 #!/bin/bash
 
+# path
+MODEL_PATH=/home/weights/DeepSeek-V4-Pro-0813-w4a8
+SERVED_MODEL_NAME=dsv4
+SERVER_PORT=6677
+
+# ===== Cluster Config ===========================================
+NODE_IPS=(
+  "192.168.25.216"
+  "192.168.25.217"
+)
+
 detect_nic() {
     local nic
     nic=$(awk '
@@ -38,7 +49,6 @@ source /usr/local/Ascend/ascend-toolkit/latest/opp/vendors/customize/bin/set_env
 source /usr/local/Ascend/ascend-toolkit/latest/opp/vendors/custom_transformer/bin/set_env.bash
 source /usr/local/Ascend/ascend-toolkit/latest/set_env.sh
 source /usr/local/Ascend/nnal/atb/set_env.sh
-
 
 export DEEPEP_HCCL_BUFFSIZE=1536
 export HCCL_CONNECT_TIMEOUT=300
@@ -92,18 +102,6 @@ export SGLANG_DSPARK_FAST_SAMPLING=0
 export SGLANG_DSPARK_ENABLE_MULTI_STREAM=0
 export SGLANG_DSPARK_QUANT_AUDIT=1
 export SGLANG_DSPARK_QUANT_AUDIT_STRICT=0
-
-# path
-MODEL_PATH=/home/weights/DeepSeek-V4-Pro-0813-w4a8
-SERVED_MODEL_NAME=dsv4
-SERVER_PORT=6677
-
-# ===== Cluster Config ===========================================
-# 每台机器: IP + HCCL 网卡名 (一一对应)
-NODE_IPS=(
-  "192.168.25.216"
-  "192.168.25.217"
-)
 
 NUM_NPUS_PER_NODE=16          # 每机 NPU 数
 
