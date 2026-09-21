@@ -1,7 +1,6 @@
 
 # 启动脚本
-`
-export ASCEND_RT_VISIBLE_DEVICES=12,13
+`export ASCEND_RT_VISIBLE_DEVICES=12,13
 export SGLANG_NPU_HICACHE_MAMBA_IO=async
 
 echo performance | tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
@@ -60,5 +59,4 @@ python3 -m sglang.launch_server \
     --hicache-storage-backend npu_memcache \
     --hicache-write-policy write_through \
     --hicache-io-backend kernel_ascend \
-    --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5000", "config_store_url":"tcp://127.0.0.1:6000", "log_level":"info", "world_size":256, "protocol": "device_sdma", "dram_size": "1GB"}'
-`
+    --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5000", "config_store_url":"tcp://127.0.0.1:6000", "log_level":"info", "world_size":256, "protocol": "device_sdma", "dram_size": "1GB"}'`
