@@ -12,6 +12,9 @@ NODE_IPS=(
   "192.168.25.216"
   "192.168.25.217"
 )
+MASTER_ADDR="${NODE_IPS[0]}"
+MASTER_PORT="5567"
+DIST_INIT_ADDR="${MASTER_ADDR}:${MASTER_PORT}"
 
 detect_nic() {
     local nic
@@ -110,14 +113,9 @@ export HCCL_SOCKET_IFNAME="${NIC_NAME}"
 export HCCL_HOST_SOCKET_PORT_RANGE=auto
 # ================================================================
 
-MASTER_ADDR="${NODE_IPS[0]}"
-MASTER_PORT="5567"
-DIST_INIT_ADDR="${MASTER_ADDR}:${MASTER_PORT}"
-
 NNODES=${#NODE_IPS[@]}
 TP_SIZE=$(( NNODES * NUM_NPUS_PER_NODE ))
 DP_SIZE=$(( NNODES * NUM_NPUS_PER_NODE ))                    # DP 并行度
-
 
 # ===== Auto-detect node rank by matching local IPs =============
 LOCAL_HOST1=$(hostname -I | awk '{print $1}')
