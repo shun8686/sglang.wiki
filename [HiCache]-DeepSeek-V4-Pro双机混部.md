@@ -136,7 +136,7 @@ if [[ -z "${NODE_RANK}" ]]; then
 fi
 
 echo "========================================"
-echo "Launching GLM5.2 ${NNODES} Nodes"
+echo "Launching ${NNODES} Nodes"
 echo "node-rank       : ${NODE_RANK}"
 echo "local IPs       : ${LOCAL_HOST1} ${LOCAL_HOST2}"
 echo "dist-init-addr  : ${DIST_INIT_ADDR}"
