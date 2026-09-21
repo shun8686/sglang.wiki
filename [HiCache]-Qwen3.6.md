@@ -1,6 +1,7 @@
 
 # 启动脚本
-`export ASCEND_RT_VISIBLE_DEVICES=12,13
+`
+export ASCEND_RT_VISIBLE_DEVICES=12,13
 export SGLANG_NPU_HICACHE_MAMBA_IO=async
 
 echo performance | tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
