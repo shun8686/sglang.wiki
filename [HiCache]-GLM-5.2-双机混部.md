@@ -2,12 +2,16 @@
 ```shell
 #!/bin/bash
 
+SERVER_PORT=6677
 MODEL_PATH="${MODEL_PATH:-/root/.cache/modelscope/hub/models/Eco-Tech/GLM-5.2-w8a8}"
 NODE_IPS=(
   "192.168.0.1"
   "192.168.0.2"
 )
-MASTER_IP="${NODE_IPS[0]}"
+NNODES=${#NODE_IPS[@]}
+MASTER_ADDR="${NODE_IPS[0]}"
+MASTER_PORT="5567"
+DIST_INIT_ADDR="${MASTER_ADDR}:${MASTER_PORT}"
 
 detect_nic() {
     local nic
@@ -44,20 +48,50 @@ export DEEP_NORMAL_MODE_USE_INT8_QUANT="1"
 export HCCL_SOCKET_IFNAME="${NIC_NAME}"
 export GLOO_SOCKET_IFNAME="${NIC_NAME}"
 
+# ===== Auto-detect node rank by matching local IPs =============
+LOCAL_HOST1=$(hostname -I | awk '{print $1}')
+LOCAL_HOST2=$(hostname -I | awk '{print $2}')
+
+NODE_RANK=""
+for i in "${!NODE_IPS[@]}"; do
+  if [[ "$LOCAL_HOST1" == "${NODE_IPS[$i]}" || "$LOCAL_HOST2" == "${NODE_IPS[$i]}" ]]; then
+    NODE_RANK="$i"
+    SERVER_HOST="${NODE_IPS[$i]}"
+    export HCCL_SOCKET_IFNAME="${HCCL_IFS[$i]}"
+    break
+  fi
+done
+
+if [[ -z "${NODE_RANK}" ]]; then
+  echo "ERROR: local IPs [${LOCAL_HOST1} ${LOCAL_HOST2}] not found in NODE_IPS=[${NODE_IPS[*]}]"
+  exit 1
+fi
+
+echo "========================================"
+echo "Launching ${NNODES} Nodes"
+echo "node-rank       : ${NODE_RANK}"
+echo "local IPs       : ${LOCAL_HOST1} ${LOCAL_HOST2}"
+echo "dist-init-addr  : ${DIST_INIT_ADDR}"
+echo "nnodes          : ${NNODES}"
+echo "HCCL interface  : ${HCCL_SOCKET_IFNAME}"
+echo "GLOO interface  : ${GLOO_SOCKET_IFNAME}"
+echo "========================================"
+
 # ========================= 启动 sglang 服务 =========================
 python3 -m sglang.launch_server \
+    --trust-remote-code \
     --model "${MODEL_PATH}" \
-    --host "${POD_IP}" \
-    --port "${PORT}" \
+    --host "${SERVER_HOST}" \
+    --port "${SERVER_PORT}" \
     --attention-backend ascend \
     --device npu \
     --tp-size 32 \
     --nnodes 2 \
+    --node-rank "${NODE_RANK}"
     --dp-size 8 \
     --enable-dp-attention \
     --chunked-prefill-size 65536 \
     --max-prefill-tokens 280000 \
-    --trust-remote-code \
     --mem-fraction-static 0.76 \
     --context-length 135000 \
     --served-model-name glm-5.2-w8a8 \
@@ -76,7 +110,13 @@ python3 -m sglang.launch_server \
     --speculative-eagle-topk 1 \
     --speculative-num-draft-tokens 4 \
     --speculative-draft-model-quantization unquant \
-    --dist-init-addr "${MASTER_IP}:5000" \
-    --node-rank "${NODE_RANK}"
+    --dist-init-addr "${DIST_INIT_ADDR}" \
+    --enable-hierarchical-cache \
+    --hicache-io-backend kernel_ascend \
+    --enable-cache-report \
+    --hicache-ratio 2 \
+    --hicache-write-policy write_through \
+    --hicache-storage-backend npu_memcache \
+    --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5000", "config_store_url":"tcp://127.0.0.1:6000", "log_level":"info", "world_size":256, "protocol": "device_sdma", "dram_size": "1GB"}'
 
 ```
