@@ -1,5 +1,2 @@
-`
-#!/bin/bash
-test
-
-`
+`#!/bin/bash
+test`
