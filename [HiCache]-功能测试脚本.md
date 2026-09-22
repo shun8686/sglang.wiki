@@ -204,3 +204,15 @@ if __name__ == "__main__":
     unittest.main()
 
 ```
+
+```shell
+curl --location 'http://127.0.0.1:8869/v1/chat/completions' \
+--header 'Content-Type:application/json' \
+--data '{
+    "messages": [
+        {"role": "user", "content": "The capital of France is"}
+    ],
+    "temperature": 0,
+    "max_tokens": 100
+}'
+```
