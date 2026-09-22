@@ -125,11 +125,6 @@ python3 -m sglang.launch_server \
 ```shell
 #!/bin/bash
 
-MASTER_ADDR="${NODE_IPS[0]}"
-MASTER_PORT="5567"
-DIST_INIT_ADDR="${MASTER_ADDR}:${MASTER_PORT}"
-
-# ========================= 环境变量 (node_envs) =========================
 export PYTORCH_NPU_ALLOC_CONF="expandable_segments:True"
 export STREAMS_PER_DEVICE="32"
 export SGLANG_SET_CPU_AFFINITY="1"
@@ -145,6 +140,8 @@ export DEEP_NORMAL_MODE_USE_INT8_QUANT="1"
 
 # ========================= 启动 sglang 服务 =========================
 python3 -m sglang.launch_server \
+    --max-total-tokens 12800 \
+    --chunked-prefill-size 1024 \
     --trust-remote-code \
     --model "/root/.cache/modelscope/hub/models/Eco-Tech/GLM-5.2-w8a8" \
     --attention-backend ascend \
@@ -152,8 +149,6 @@ python3 -m sglang.launch_server \
     --tp-size 32 \
     --dp-size 8 \
     --enable-dp-attention \
-    --max-total-tokens 12800 \
-    --chunked-prefill-size 1024 \
     --max-prefill-tokens 280000 \
     --mem-fraction-static 0.76 \
     --context-length 135000 \
