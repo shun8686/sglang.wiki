@@ -1,3 +1,4 @@
+```python
 """
 NPU HiCache L2/L3 coverage
 
@@ -201,3 +202,5 @@ class TestNPUHiCache(CustomTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+```
