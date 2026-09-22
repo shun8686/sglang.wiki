@@ -140,6 +140,8 @@ done
 ```
 #!/bin/bash
 
+export SGLANG_NPU_HICACHE_MAMBA_IO=async
+
 export PYTHONUNBUFFERED=1
 export SGLANG_DEBUG_NPU_BATCH_TIMING=1
 export SGLANG_LOG_FORWARD_ITERS=1
@@ -149,9 +151,6 @@ echo performance | tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
 sysctl -w vm.swappiness=10
 sysctl -w kernel.numa_balancing=0
 sysctl -w kernel.sched_migration_cost_ns=50000
-
-MODEL_PATH=/home/weights/Kimi-K3-w4a8-int-moe
-DRAFT_MODEL_PATH=/home/weights/Kimi-K3-DSpark
 
 unset https_proxy
 unset http_proxy
@@ -190,8 +189,6 @@ export SGLANG_DSPARK_FOLDED_SAMPLING=0
 export SGLANG_DSPARK_STACKED_CTX_KV=0
 export SGLANG_DSPARK_EMBED_IN_GRAPH=0
 export PYTORCH_NPU_ALLOC_CONF=expandable_segments:True
-export HCCL_SOCKET_IFNAME=enp196s0f0
-export GLOO_SOCKET_IFNAME=enp196s0f0
 export STREAMS_PER_DEVICE=32
 export DEEP_NORMAL_MODE_USE_INT8_QUANT=1
 export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=128
@@ -207,15 +204,14 @@ unset SGLANG_NPU_FUSED_MOE_MODE
 unset ENABLE_PROFILING
 unset SGLANG_K3_TRACE_STATE_FILE
 unset SGLANG_K3_TRACE_HIDDEN_FILE
-unset ASCEND_RT_VISIBLE_DEVICES
 unset ASCEND_LAUNCH_BLOCKING
 
 sglang serve \
 	--max-total-tokens 12800 \
 	--chunked-prefill-size 1024 \
+	--model-path /home/weights/Kimi-K3-w4a8-int-moe \
+	--tokenizer-path /home/weights/Kimi-K3-w4a8-int-moe \
 	--model-loader-extra-config '{"enable_multithread_load": true}' \
-	--model-path $MODEL_PATH \
-	--tokenizer-path $MODEL_PATH \
 	--trust-remote-code \
 	--attention-backend ascend \
 	--device npu \
