@@ -1,3 +1,29 @@
+```shell
+unset http_proxy
+unset https_proxy
+unset HTTP_PROXY
+unset HTTPS_PROXY
+
+MODEL_PATH="${MODEL_PATH:-/home/weights/DeepSeek-V4-Flash-0731-w8a8}"
+python3 -m sglang.benchmark.serving \
+  --backend sglang \
+  --dataset-name generated-shared-prefix \
+  --backend sglang \
+  --gsp-num-groups 3 \
+  --gsp-prompts-per-group 32 \
+  --gsp-system-prompt-len 57344 \
+  --gsp-question-len 6144 \
+  --gsp-output-len 1024 \
+  --max-concurrency 32 \
+  --random-range-ratio 1 \
+  --seed 100 \
+  --model $MODEL_PATH \
+  --tokenizer $MODEL_PATH \
+  --warmup-requests 16 \
+  --cache-report 
+```
+
+
 ```python
 """
 NPU HiCache L2/L3 coverage
