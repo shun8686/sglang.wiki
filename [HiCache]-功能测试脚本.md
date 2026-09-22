@@ -6,6 +6,8 @@ unset HTTPS_PROXY
 
 MODEL_PATH="${MODEL_PATH:-/home/weights/DeepSeek-V4-Flash-0731-w8a8}"
 python3 -m sglang.benchmark.serving \
+  --host 127.0.0.1 \
+  --port 30122 \
   --backend sglang \
   --dataset-name generated-shared-prefix \
   --backend sglang \
