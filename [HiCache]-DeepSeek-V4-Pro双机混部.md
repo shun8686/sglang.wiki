@@ -1,4 +1,4 @@
-# 服务启动参数 - A3
+# 服务启动参数 - A3 - 原始
 ```
 #!/bin/bash
 
@@ -277,7 +277,7 @@ python3 -m sglang.launch_server \
   --device npu \
   --watchdog-timeout 9000 \
   --max-running-requests 64 \
-  --mem-fraction-static 0.8 \
+  --mem-fraction-static 0.82 \
   --quantization modelslim \
   --kv-cache-dtype auto \
   --moe-dense-tp-size 1 \
