@@ -267,6 +267,8 @@ export SGLANG_DSPARK_QUANT_AUDIT_STRICT=0
 export HCCL_HOST_SOCKET_PORT_RANGE=auto
 
 python3 -m sglang.launch_server \
+  --max-total-tokens 12800 \
+  --chunked-prefill-size 1024 \
   --model-path /home/weights/DeepSeek-V4-Pro-0813-w4a8 \
   --served-model-name dsv4 \
   --tp-size 32 \
@@ -277,7 +279,6 @@ python3 -m sglang.launch_server \
   --max-running-requests 64 \
   --mem-fraction-static 0.8 \
   --quantization modelslim \
-  --chunked-prefill-size 65536 \
   --kv-cache-dtype auto \
   --moe-dense-tp-size 1 \
   --cuda-graph-bs-decode 1 4 \
