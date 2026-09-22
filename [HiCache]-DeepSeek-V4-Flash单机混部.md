@@ -84,9 +84,9 @@ python3 -m sglang.launch_server \
     --host "${IP[0]}" \
     --port "${PORT}" \
     --mem-fraction-static 0.62 \
+    --max-total-tokens 65536 \
     --chunked-prefill-size 65536 \
     --max-running-requests 160 \
-    --max-total-tokens 65536 \
     --dp-size 16 \
     --enable-dp-attention \
     --moe-a2a-backend deepep \
@@ -201,6 +201,9 @@ python3 -m sglang.launch_server \
     --hicache-write-policy write_through \
     --hicache-storage-backend npu_memcache \
     --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5000", "config_store_url":"tcp://127.0.0.1:6000", "log_level":"info", "world_size":256, "protocol": "device_sdma", "dram_size": "1GB"}'
+
+#    --max-total-tokens 65536 \
+#    --chunked-prefill-size 65536 \
 ```
 
 
