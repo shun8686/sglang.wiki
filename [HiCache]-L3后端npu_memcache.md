@@ -1,5 +1,6 @@
 # MemCache 介绍
-MemCache是NPU上基于MemFabric的分布式缓存系统，提供高性能分布性内存池。SGLang上作为L3 KV Cache后端，用于保存和复用KV cache。
+MemCache是面向 AI 推理场景的分布式 KV Cache 缓存系统，针对昇腾超节点和服务器进行了性能优化，可作为 vLLM/SGLang 等推理框架的 KV Pool 后端，为长文本和高前缀复用场景提供跨请求 KV Cache 存储与复用能力。
+在SGLang上，MemCache作为L3 KV Cache后端，用于存储和复用KV cache，后端名称是npu_memcache。
 
 # MemCache 安装
 发布镜像自带MemCache，也可自行安装：
