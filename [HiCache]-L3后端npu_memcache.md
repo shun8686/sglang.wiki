@@ -11,7 +11,7 @@ pip install memcache_hybrid
 # MemCache 部署
 启动命令：
 ```python
-python -m sglang.srt.mem_cache.storage.ascend_memcache.start_meta_service --config_path "metaservice_config.json"
+python -m sglang.srt.mem_cache.storage.npu_memcache.start_meta_service --config_path "metaservice_config.json"
 ```
 metaservice_config.json
 ```json
