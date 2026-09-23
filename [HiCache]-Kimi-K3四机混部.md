@@ -241,3 +241,146 @@ sglang serve \
 	--hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5000", "config_store_url":"tcp://127.0.0.1:6000", "log_level":"info", "world_size":256, "protocol": "device_sdma", "dram_size": "1GB"}'
 
 ```
+# A5 - 原始
+```shell
+#!/usr/bin/env bash
+set -eo pipefail
+
+NODE_RANK="$1"
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+source /usr/local/Ascend/nnal/atb/set_env.sh
+
+export SGLANG_NPU_FINE_GRAINED_MOE_DUAL_STREAM=True
+
+export SGLANG_ENABLE_OVERLAP_PLAN_STREAM=1
+export SGLANG_ENABLE_SPEC_V2=1
+export SGLANG_RAGGED_VERIFY_MODE=static
+export SGLANG_DSPARK_FOLDED_PROPOSAL=0
+export SGLANG_DSPARK_FOLDED_SAMPLING=0
+export SGLANG_DSPARK_STACKED_CTX_KV=0
+export SGLANG_DSPARK_EMBED_IN_GRAPH=0
+export PYTORCH_NPU_ALLOC_CONF=expandable_segments:True
+export HCCL_SOCKET_IFNAME=enp194s0f0
+export GLOO_SOCKET_IFNAME=enp194s0f0
+export STREAMS_PER_DEVICE=32
+export DEEP_NORMAL_MODE_USE_INT8_QUANT=1
+export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=128
+export HCCL_BUFFSIZE=2000
+export DEEPEP_NORMAL_LONG_SEQ_ROUND=64
+export DEEPEP_NORMAL_LONG_SEQ_PER_ROUND_TOKENS=512
+export HCCL_OP_EXPANSION_MODE=AIV
+
+unset ASCEND_CUSTOM_OPP_PATH
+unset SGLANG_NPU_FUSED_MOE_MODE
+unset ENABLE_PROFILING
+unset SGLANG_K3_TRACE_STATE_FILE
+unset SGLANG_K3_TRACE_HIDDEN_FILE
+
+sglang serve \
+  --model-loader-extra-config '{"enable_multithread_load": true}' \
+  --dist-init-addr <<first node>>:30143 \
+  --nnodes 4 \
+  --node-rank "$NODE_RANK" \
+  --model-path /home/weights/Kimi-K3 \
+  --tokenizer-path /home/weights/Kimi-K3 \
+  --trust-remote-code \
+  --attention-backend ascend \
+  --device npu \
+  --dtype bfloat16 \
+  --tp-size 32 \
+  --enable-dp-attention \
+  --enable-dp-lm-head \
+  --mem-fraction-static 0.9 \
+  --chunked-prefill-size 8192 \
+  --cuda-graph-bs 32 \
+  --max-running-requests 32 \
+  --host 0.0.0.0 \
+  --enable-shared-experts-attn-tp \
+  --enable-dense-mlp-attn-tp \
+  --shared-experts-tp-size 4 \
+  --port 30543 \
+  --reasoning-parser kimi_k3 \
+  --moe-a2a-backend deepep \
+  --deepep-mode auto \
+  --speculative-algorithm DSPARK \
+  --speculative-draft-model-path /home/weights/Kimi-K3-DSpark \
+  --speculative-draft-model-quantization unquant \
+  --speculative-dspark-block-size 7 \
+  --speculative-draft-attention-backend ascend \
+  --linear-attn-verify-backend triton \
+  --speculative-eagle-topk 1 \
+  --disable-radix-cache \
+  --disable-custom-all-reduce \
+  --watchdog-timeout 9000
+```
+# A5 - 极光
+```shell
+#!/usr/bin/env bash
+set -eo pipefail
+
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+source /usr/local/Ascend/nnal/atb/set_env.sh
+
+export SGLANG_NPU_FINE_GRAINED_MOE_DUAL_STREAM=True
+
+export SGLANG_ENABLE_OVERLAP_PLAN_STREAM=1
+export SGLANG_ENABLE_SPEC_V2=1
+export SGLANG_RAGGED_VERIFY_MODE=static
+export SGLANG_DSPARK_FOLDED_PROPOSAL=0
+export SGLANG_DSPARK_FOLDED_SAMPLING=0
+export SGLANG_DSPARK_STACKED_CTX_KV=0
+export SGLANG_DSPARK_EMBED_IN_GRAPH=0
+export PYTORCH_NPU_ALLOC_CONF=expandable_segments:True
+export STREAMS_PER_DEVICE=32
+export DEEP_NORMAL_MODE_USE_INT8_QUANT=1
+export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=128
+export HCCL_BUFFSIZE=2000
+export DEEPEP_NORMAL_LONG_SEQ_ROUND=64
+export DEEPEP_NORMAL_LONG_SEQ_PER_ROUND_TOKENS=512
+export HCCL_OP_EXPANSION_MODE=AIV
+
+unset ASCEND_CUSTOM_OPP_PATH
+unset SGLANG_NPU_FUSED_MOE_MODE
+unset ENABLE_PROFILING
+unset SGLANG_K3_TRACE_STATE_FILE
+unset SGLANG_K3_TRACE_HIDDEN_FILE
+
+sglang serve \
+  --model-loader-extra-config '{"enable_multithread_load": true}' \
+  --model-path /home/weights/Kimi-K3 \
+  --tokenizer-path /home/weights/Kimi-K3 \
+  --trust-remote-code \
+  --attention-backend ascend \
+  --device npu \
+  --dtype bfloat16 \
+  --tp-size 32 \
+  --enable-dp-attention \
+  --enable-dp-lm-head \
+  --mem-fraction-static 0.9 \
+  --chunked-prefill-size 8192 \
+  --cuda-graph-bs 32 \
+  --max-running-requests 32 \
+  --enable-shared-experts-attn-tp \
+  --enable-dense-mlp-attn-tp \
+  --shared-experts-tp-size 4 \
+  --reasoning-parser kimi_k3 \
+  --moe-a2a-backend deepep \
+  --deepep-mode auto \
+  --speculative-algorithm DSPARK \
+  --speculative-draft-model-path /home/weights/Kimi-K3-DSpark \
+  --speculative-draft-model-quantization unquant \
+  --speculative-dspark-block-size 7 \
+  --speculative-draft-attention-backend ascend \
+  --linear-attn-verify-backend triton \
+  --speculative-eagle-topk 1 \
+  --disable-custom-all-reduce \
+  --watchdog-timeout 9000 \
+  --enable-hierarchical-cache \
+  --hicache-io-backend kernel_ascend \
+  --enable-cache-report \
+  --hicache-ratio 2 \
+  --hicache-write-policy write_through \
+  --hicache-storage-backend npu_memcache \
+  --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5000", "config_store_url":"tcp://127.0.0.1:6000", "log_level":"info", "world_size":256, "protocol": "device_sdma", "dram_size": "1GB"}'
+
+```
