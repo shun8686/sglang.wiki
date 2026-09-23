@@ -101,6 +101,7 @@ python3 -m sglang.launch_server \
     --speculative-draft-attention-backend ascend \
     --speculative-num-draft-tokens  6 \
     --enable-hierarchical-cache \
+    --enable-cache-report \
     --hicache-io-backend kernel_ascend \
     --hicache-ratio 2.0 \
     --hicache-write-policy write_through \
@@ -171,8 +172,6 @@ export SGLANG_FORCE_COARSE_WAR_BARRIER=1
 export DEEPEP_HYBRID_DEPLOYMENT=1
 
 python3 -m sglang.launch_server \
-    --max-total-tokens 12800 \
-    --chunked-prefill-size 1024 \
     --model-path "/mnt/paas/weights/DeepSeek-V4-Flash-0731-w8a8" \
     --page-size 128 \
     --tp-size 16 \
@@ -181,6 +180,8 @@ python3 -m sglang.launch_server \
     --attention-backend dsv4 \
     --watchdog-timeout 9000 \
     --mem-fraction-static 0.62 \
+    --max-total-tokens 65536 \
+    --chunked-prefill-size 65536 \
     --max-running-requests 160 \
     --dp-size 16 \
     --enable-dp-attention \
@@ -196,14 +197,13 @@ python3 -m sglang.launch_server \
     --speculative-draft-attention-backend ascend \
     --speculative-num-draft-tokens  6 \
     --enable-hierarchical-cache \
+    --enable-cache-report \
     --hicache-io-backend kernel_ascend \
     --hicache-ratio 2.0 \
     --hicache-write-policy write_through \
     --hicache-storage-backend npu_memcache \
-    --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5000", "config_store_url":"tcp://127.0.0.1:6000", "log_level":"info", "world_size":256, "protocol": "device_sdma", "dram_size": "1GB"}'
+    --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5005", "config_store_url":"tcp://127.0.0.1:6006", "log_level":"info", "world_size":256, "protocol": "device_sdma", "dram_size": "1GB"}'
 
-#    --max-total-tokens 65536 \
-#    --chunked-prefill-size 65536 \
 ```
 
 
