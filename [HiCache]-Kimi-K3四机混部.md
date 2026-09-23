@@ -321,6 +321,7 @@ set -eo pipefail
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 source /usr/local/Ascend/nnal/atb/set_env.sh
 
+export MF_DEVICE_UB_QOS=1
 export SGLANG_NPU_FINE_GRAINED_MOE_DUAL_STREAM=True
 
 export SGLANG_ENABLE_OVERLAP_PLAN_STREAM=1
