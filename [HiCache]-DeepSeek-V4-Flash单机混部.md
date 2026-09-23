@@ -106,7 +106,7 @@ python3 -m sglang.launch_server \
     --hicache-ratio 2.0 \
     --hicache-write-policy write_through \
     --hicache-storage-backend npu_memcache \
-    --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5000", "config_store_url":"tcp://127.0.0.1:6000", "log_level":"info", "world_size":256, "protocol": "device_sdma", "dram_size": "1GB"}'
+    --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5007", "config_store_url":"tcp://127.0.0.1:6007", "log_level":"info", "world_size":256, "protocol": "device_sdma", "dram_size": "1GB"}'
 ```
 
 # 服务启动参数 - A3 - 极光
@@ -202,12 +202,12 @@ python3 -m sglang.launch_server \
     --hicache-ratio 2.0 \
     --hicache-write-policy write_through \
     --hicache-storage-backend npu_memcache \
-    --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5005", "config_store_url":"tcp://127.0.0.1:6006", "log_level":"info", "world_size":256, "protocol": "device_sdma", "dram_size": "1GB"}'
+    --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5007", "config_store_url":"tcp://127.0.0.1:6007", "log_level":"info", "world_size":256, "protocol": "device_sdma", "dram_size": "1GB"}'
 
 ```
 
 
 # 服务启动参数 - A5
 ```shell
---hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5000", "config_store_url":"tcp://127.0.0.1:6000", "log_level":"info", "world_size":256, "protocol": "device_urma", "dram_size": "1GB"}'
+--hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5007", "config_store_url":"tcp://127.0.0.1:6007", "log_level":"info", "world_size":256, "protocol": "device_urma", "dram_size": "1GB"}'
 ```
