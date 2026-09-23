@@ -244,40 +244,56 @@ Server requirements (see launch script):
   --enable-hierarchical-cache
   --hicache-storage-backend npu_memcache
   --hicache-write-policy write_through
-  SGLANG_NPU_HICACHE_MAMBA_IO=async
+  --hicache-io-backend kernel_ascend
 
-The model under test is a FULL + MAMBA hybrid whose radix cache is a
-UnifiedRadixCache. Two model-specific behaviours shape this test:
+Select the model profile with the HICACHE_TEST_MODEL env var (default
+"qwen3.6-hybrid-mamba"):
 
-1. One-round commit lag. A node only matches when its FULL pages AND its
-   Mamba checkpoint state are resident. The checkpoint of a finished request
-   is committed to the radix node only in that request's closing event round,
-   which the NEXT request's prefix match has already passed, so a fresh
-   prefix needs TWO priming requests and reports its first device hit only
-   on the THIRD request:
-     #1 cold      -> cached_tokens = 0
-     #2 warm      -> cached_tokens = 0  (commit becomes visible after this round)
-     #3 resident  -> cached_tokens = 3072, all served from device
-   Verified identical under SGLANG_NPU_HICACHE_MAMBA_IO=sync and =async:
-   that env var only selects the device<->host state-copy operator, not the
-   commit/match ordering.
-   The cached prefix of a 3200-token prompt is 3072 tokens (24 device pages):
-   the Mamba checkpoint grid floors it.
+    HICACHE_TEST_MODEL=deepseek-v4 python3 test_npu_hicache_npu_memcache.py
 
-2. Prompt distribution matters for the equality checks. Full prefill and
-   checkpoint replay are not bit-identical in bf16 on the Ascend kernels, so
-   greedy decoding of out-of-distribution random token ids (where every token
-   is a near-tie) frequently flips after a load-back. The prompts here are
-   therefore 3200-token windows of real natural language tokenized through the
-   server, on which greedy decoding is stable and every load-back reproduces
-   the resident output exactly.
+Everything model-specific lives in MODEL_PRESETS below; the shared server
+knobs are the constants right above it. Per-model behaviours covered:
 
-Capacity: the 512-page device pool holds the base prefix plus 19 unique
-3200-token peers empirically; 20 peers evict it to the host tier. The eviction
-case uses 22 peers and the L1-only case 17 peers to keep a safety margin.
+1. Cacheable-prefix alignment. The radix cache is a UnifiedRadixCache whose
+   effective cache length is floored by the stateful sidecar component:
+   - qwen3.6-hybrid-mamba: the Mamba checkpoint grid (mamba_track_interval)
+     floors a 3200-token prompt to 3072 tokens (24 device pages).
+   - deepseek-v4: the c128 sparse-attention sidecar groups 128 * c128_page_size
+     (= 2048) tokens, flooring a 3200-token prompt to 2048 tokens (16 pages).
+   `_prime_on_device` asserts the exact aligned length, so a wrong
+   `cache_align_tokens` in the profile fails fast.
 
+2. Commit lag (mamba only). A node only matches when its FULL pages AND its
+   sidecar state are resident. Under the mamba profile the checkpoint of a
+   finished request is committed to the radix node only in that request's
+   closing event round, which the NEXT request's prefix match has already
+   passed, so a fresh prefix needs TWO priming requests and reports its first
+   device hit only on the THIRD request. Verified identical under
+   SGLANG_NPU_HICACHE_MAMBA_IO=sync and =async: that env var only selects the
+   device<->host state-copy operator, not the commit/match ordering.
+   Pure-attention profiles (deepseek-v4) commit synchronously: the repeat
+   already hits on the second request.
+
+3. Prompt distribution matters for the equality checks (mamba only). Full
+   prefill and checkpoint replay are not bit-identical in bf16 on the Ascend
+   kernels, so greedy decoding of out-of-distribution random token ids
+   (where every token is a near-tie) frequently flips after a load-back. The
+   prompts here are therefore 3200-token windows of real natural language
+   tokenized through the server, on which greedy decoding is stable and every
+   load-back reproduces the resident output exactly. Pure-attention profiles
+   copy KV bit-exactly and do not need natural text, but all profiles use it
+   alike for uniformity.
+
+4. Capacity. The L1 pool holds the base prefix plus N unique pressure peers;
+   N depends on the pages each peer parks (expected_cached_len / page_size).
+   The mamba profile's 22/17 pressure counts are measured on hardware
+   (eviction starts at 20 peers). The deepseek-v4 counts are computed from
+   its 16-page peer geometry (threshold ~32 peers) and NOT yet calibrated on
+   hardware; re-measure with a peer-count sweep if the eviction assertions
+   fail.
 """
 
+import os
 import time
 import unittest
 
@@ -290,10 +306,55 @@ from sglang.test.test_utils import (
     CustomTestCase,
 )
 
+# ---------------------------------------------------------------------------
+# Shared server knobs — must match the launch script of the server under test.
+# ---------------------------------------------------------------------------
 URL_FOR_TEST = "http://127.0.0.1:8869"
+PAGE_SIZE = 128  # --page-size
+PROMPT_LEN = 3200  # pressure prompt length in tokens
+MAX_TOTAL_TOKENS = 65536  # --max-total-tokens (L1 device KV pool)
 
-# Natural-language corpus; tokenized once and sliced into disjoint
-# prompt_len-token windows. Must be long enough for base + 22 pressure peers.
+# ---------------------------------------------------------------------------
+# Per-model profiles — the ONLY block to touch when porting to a new model.
+#
+# cache_align_tokens      granularity that floors the cacheable prefix via the
+#                         stateful sidecar component (mamba checkpoint grid /
+#                         c128 sidecar group 128*c128_page_size).
+#                         expected cached len = PROMPT_LEN // this * this.
+# prime_requests          requests sent before asserting a device hit:
+#                         3 for mamba (commit lag), 2 for pure attention.
+# commit_lag              True if the sidecar commit lags one event round
+#                         (mamba); drives the warm-request assertions.
+# pressure_peers_evict    unique pressure prompts for the L2 eviction case;
+#                         must push the base prefix out of the L1 pool.
+# pressure_peers_l1_only  unique pressure prompts for the L1-only case; must
+#                         leave the base prefix inside the L1 pool.
+#                         Both assume a MAX_TOTAL_TOKENS/PAGE_SIZE page pool
+#                         where each peer parks expected_cached_len/PAGE_SIZE
+#                         pages. mamba values are measured on hardware;
+#                         deepseek-v4 values are computed, not calibrated.
+# ---------------------------------------------------------------------------
+MODEL_PRESETS = {
+    "qwen3.6-hybrid-mamba": dict(
+        cache_align_tokens=256,  # mamba_track_interval grid
+        prime_requests=3,
+        commit_lag=True,
+        pressure_peers_evict=22,  # measured: eviction starts at 20 peers
+        pressure_peers_l1_only=17,  # measured: 19 peers stay on L1
+    ),
+    "deepseek-v4": dict(
+        cache_align_tokens=2048,  # c128 sidecar: 128 * c128_page_size(16)
+        prime_requests=2,
+        commit_lag=False,
+        pressure_peers_evict=36,  # computed: 512/16-page peers -> ~32 threshold
+        pressure_peers_l1_only=26,
+    ),
+}
+
+MODEL_NAME = os.environ.get("HICACHE_TEST_MODEL", "qwen3.6-hybrid-mamba")
+
+# Natural-language corpus, sized dynamically in _build_prompts to cover
+# base + pressure peers as disjoint PROMPT_LEN-token windows.
 _CORPUS_PARAGRAPH = (
     "The history of artificial intelligence began in antiquity, with myths "
     "and stories of artificial beings endowed with intelligence by master "
@@ -304,19 +365,16 @@ _CORPUS_PARAGRAPH = (
     "public administration, scientific discovery, creative work, software "
     "engineering, weather forecasting, space exploration, and everyday life. "
 )
-_CORPUS_REPEAT = 950
-_PRESSURE_PEERS_EVICT = 22
-_PRESSURE_PEERS_L1_ONLY = 17
 
 
 class TestNPUHiCache(CustomTestCase):
-    """Exercise load-back on NPU."""
+    """Exercise L2/L3 load-back on NPU across model profiles."""
 
-    page_size = 128
-    prompt_len = 3200
+    page_size = PAGE_SIZE
+    prompt_len = PROMPT_LEN
     # L1 device KV pool size, must match the server's --max-total-tokens.
     # 65536 tokens / 128 tokens per page = 512 device pages.
-    max_total_tokens = 65536
+    max_total_tokens = MAX_TOTAL_TOKENS
     routed_dp_rank = 0
 
     @classmethod
@@ -329,6 +387,21 @@ class TestNPUHiCache(CustomTestCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.base_url = URL_FOR_TEST
+
+        preset = MODEL_PRESETS[MODEL_NAME]
+        cls.model_name = MODEL_NAME
+        cls.cache_align_tokens = preset["cache_align_tokens"]
+        cls.prime_requests = preset["prime_requests"]
+        cls.commit_lag = preset["commit_lag"]
+        cls.pressure_peers_evict = preset["pressure_peers_evict"]
+        cls.pressure_peers_l1_only = preset["pressure_peers_l1_only"]
+        # Cacheable prefix of one prompt after sidecar alignment, and the
+        # device pages each cached peer parks in the L1 pool.
+        cls.expected_cached_len = (
+            cls.prompt_len // cls.cache_align_tokens * cls.cache_align_tokens
+        )
+        cls.peer_pages = cls.expected_cached_len // cls.page_size
+
         _flush_cache(cls.base_url)
         cls._clear_storage_backend()
         cls.prompts = cls._build_prompts()
@@ -337,14 +410,31 @@ class TestNPUHiCache(CustomTestCase):
     def _build_prompts(cls):
         """Tokenize one natural-language corpus and slice it into disjoint
         prompt_len-token windows: prompts[0] is the base prefix, the rest are
-        unique pressure prompts."""
-        text = _CORPUS_PARAGRAPH * _CORPUS_REPEAT
-        resp = requests.post(
-            f"{cls.base_url}/tokenize", json={"prompt": text}, timeout=120
+        unique pressure prompts. The corpus is sized dynamically to cover
+        base + pressure_peers_evict windows."""
+        probe = requests.post(
+            f"{cls.base_url}/tokenize", json={"prompt": _CORPUS_PARAGRAPH},
+            timeout=60,
         )
-        resp.raise_for_status()
-        token_ids = resp.json()["tokens"]
-        need = 1 + _PRESSURE_PEERS_EVICT
+        probe.raise_for_status()
+        tokens_per_para = len(probe.json()["tokens"])
+
+        need = 1 + cls.pressure_peers_evict
+        min_tokens = need * cls.prompt_len
+        # Tokenizer merges across paragraph boundaries, so the estimate can
+        # fall slightly short; grow the corpus until it covers the need.
+        repeats = -(-min_tokens // tokens_per_para)
+        while True:
+            resp = requests.post(
+                f"{cls.base_url}/tokenize",
+                json={"prompt": _CORPUS_PARAGRAPH * repeats},
+                timeout=120,
+            )
+            resp.raise_for_status()
+            token_ids = resp.json()["tokens"]
+            if len(token_ids) >= min_tokens:
+                break
+            repeats += max(1, repeats // 16)
         prompts = [
             token_ids[i * cls.prompt_len : (i + 1) * cls.prompt_len]
             for i in range(need)
@@ -381,20 +471,29 @@ class TestNPUHiCache(CustomTestCase):
         """Make base_prompt device-resident and return the first device-hit
         response (the deterministic-output reference).
 
-        The mamba checkpoint commit of a finished request lands one event
-        round after the next request's prefix match, so two priming requests
-        are required before the third one is served from L1. Verified to
-        hold under both SGLANG_NPU_HICACHE_MAMBA_IO=sync and =async.
+        Mamba profiles: the sidecar checkpoint of a finished request lands
+        one event round after the next request's prefix match, so
+        prime_requests (3) are required before the device hit shows up.
+        Pure-attention profiles commit synchronously and hit on the second
+        request (prime_requests = 2, one spare round).
         """
-        self._generate_one(base_prompt, max_new_tokens=16)
-        self._generate_one(base_prompt, max_new_tokens=16)
+        for _ in range(self.prime_requests - 1):
+            self._generate_one(base_prompt, max_new_tokens=16)
         resident = self._generate_one(base_prompt, max_new_tokens=16)
         cached, device, host, storage = self._tier_details(resident["meta_info"])
         print(f"[prime] cached={cached} device={device} host={host} storage={storage}")
+        self.assertEqual(
+            cached,
+            self.expected_cached_len,
+            f"Cacheable prefix {cached} != expected {self.expected_cached_len} "
+            f"(prompt_len={self.prompt_len} aligned to "
+            f"{self.cache_align_tokens}); check cache_align_tokens of the "
+            f"'{self.model_name}' profile",
+        )
         self.assertGreater(
             device,
             0,
-            "Base prefix did not become device-resident after two priming "
+            "Base prefix did not become device-resident after the priming "
             f"requests: {resident['meta_info']}",
         )
         self.assertEqual(host, 0, f"Unexpected L2 contribution while priming: {resident['meta_info']}")
@@ -403,24 +502,27 @@ class TestNPUHiCache(CustomTestCase):
 
     def test_npu_restores_from_l2(
         self,
-        pressure_prompts_num: int = _PRESSURE_PEERS_EVICT,
+        pressure_prompts_num=None,
         expect_evict: bool = True,
     ):
         """L2 evict and restore test"""
+        if pressure_prompts_num is None:
+            pressure_prompts_num = self.pressure_peers_evict
         base_prompt = self.prompts[0]
         pressure_prompts = self.prompts[1 : 1 + pressure_prompts_num]
 
         _flush_cache(self.base_url)
 
-        # Two priming rounds underwrite the async Mamba checkpoint; the third
-        # request is the reference served entirely from L1 device.
+        # The priming rounds absorb the mamba sidecar commit lag (profiles
+        # without it simply run one spare round); the final priming request
+        # is the reference served entirely from L1 device.
         first = self._prime_on_device(base_prompt)
 
-        # Fill the 65536-token (512-page) L1 cache with unique 3200-token
-        # prompts and evict the oldest prefix (base_prompt) to the HiCache
-        # host tier. Each peer permanently occupies ~24 cached device pages
-        # (the 3200-token prompt floored to the 3072-token Mamba checkpoint
-        # grid) plus a tail page; 22 peers push the base prefix out, 17 do not.
+        # Fill the L1 pool ({self.max_total_tokens // self.page_size} pages)
+        # with unique pressure prompts and evict the oldest prefix
+        # (base_prompt) to the host tier. After sidecar alignment each cached
+        # peer parks self.peer_pages device pages; the eviction pressure
+        # count comes from the model profile.
         for prompt in pressure_prompts:
             self._generate_one(prompt, max_new_tokens=1)
 
@@ -448,7 +550,8 @@ class TestNPUHiCache(CustomTestCase):
                 device,
                 0,
                 "Expected the base prefix gone from L1 after pressure; "
-                f"got cached_tokens_details={meta_info.get('cached_tokens_details')}",
+                f"got cached_tokens_details={meta_info.get('cached_tokens_details')}. "
+                "If it stayed on L1, raise pressure_peers_evict for this profile.",
             )
             self.assertGreater(
                 host,
@@ -462,7 +565,8 @@ class TestNPUHiCache(CustomTestCase):
                 device,
                 0,
                 "Expected the base prefix to stay on L1 under the pressure; "
-                f"got cached_tokens_details={meta_info.get('cached_tokens_details')}",
+                f"got cached_tokens_details={meta_info.get('cached_tokens_details')}. "
+                "If it was evicted, lower pressure_peers_l1_only for this profile.",
             )
             self.assertEqual(
                 host,
@@ -478,11 +582,11 @@ class TestNPUHiCache(CustomTestCase):
         )
 
     def test_npu_only_l1(self):
-        # 17 pressure prompts leave the base prefix comfortably inside the
-        # 512-page L1 pool (eviction starts past 19 peers empirically), so it
-        # is never demoted to the host tier.
+        # pressure_peers_l1_only leaves the base prefix comfortably inside
+        # the L1 pool (per-profile value, see MODEL_PRESETS), so it is never
+        # demoted to the host tier.
         self.test_npu_restores_from_l2(
-            pressure_prompts_num=_PRESSURE_PEERS_L1_ONLY, expect_evict=False
+            pressure_prompts_num=self.pressure_peers_l1_only, expect_evict=False
         )
 
     def test_npu_restores_from_l3(self):
@@ -497,15 +601,31 @@ class TestNPUHiCache(CustomTestCase):
         print(f"[L3][1] cold_meta.cached_tokens_details={cold_meta.get('cached_tokens_details')}")
         self.assertEqual(int(cold_meta.get("cached_tokens", 0)), 0)
 
-        # The second request is the "warm" hit that starts the L1 -> L2 -> L3
-        # write-through. Its checkpoint is not matchable yet (the commit lands
-        # one event round later), so it still reports zero cached tokens; the
-        # prefix becomes device-resident only on the third request.
+        # The second request is the "warm" request that starts the
+        # L1 -> L2 -> L3 write-through. Under mamba profiles its checkpoint
+        # is not matchable yet (the commit lands one event round later), so
+        # it still reports zero cached tokens; under pure-attention profiles
+        # it is already a device hit.
         warm = self._generate_one(base_prompt, max_new_tokens=16)
+        warm_cached, warm_device, _, _ = self._tier_details(warm["meta_info"])
         print(f"[L3][2] warm_meta.cached_tokens_details={warm['meta_info'].get('cached_tokens_details')}")
+        if self.commit_lag:
+            self.assertEqual(
+                warm_cached,
+                0,
+                "Mamba profiles report the first device hit only on the "
+                f"third request; got cached_tokens={warm_cached}",
+            )
+        else:
+            self.assertGreater(
+                warm_device,
+                0,
+                "Pure-attention profiles should hit on the second request; "
+                f"got cached_tokens_details={warm['meta_info'].get('cached_tokens_details')}",
+            )
 
-        # The third request is the first real device hit and is used as the
-        # deterministic-output reference below (full-prefill and
+        # The third request is a device hit for every profile and is used as
+        # the deterministic-output reference below (mamba full-prefill and
         # checkpoint-replay paths differ slightly in bf16, so the cold output
         # is not a valid reference).
         first = self._generate_one(base_prompt, max_new_tokens=16)
@@ -564,6 +684,7 @@ class TestNPUHiCache(CustomTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
 
 ```
 
