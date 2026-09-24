@@ -140,6 +140,10 @@ done
 ```
 #!/bin/bash
 
+pkill -9 python  2>/dev/null || true
+pkill -9 sglang 2>/dev/null || true
+pkill -9 VLLM   2>/dev/null || true
+
 export SGLANG_NPU_HICACHE_MAMBA_IO=async
 
 export PYTHONUNBUFFERED=1
@@ -150,7 +154,7 @@ export SGLANG_LOG_MS=1
 echo performance | tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
 sysctl -w vm.swappiness=10
 sysctl -w kernel.numa_balancing=0
-sysctl -w kernel.sched_migration_cost_ns=50000
+# sysctl -w kernel.sched_migration_cost_ns=50000
 
 unset https_proxy
 unset http_proxy
@@ -206,11 +210,11 @@ unset SGLANG_K3_TRACE_STATE_FILE
 unset SGLANG_K3_TRACE_HIDDEN_FILE
 unset ASCEND_LAUNCH_BLOCKING
 
-sglang serve \
-	--max-total-tokens 12800 \
-	--chunked-prefill-size 1024 \
-	--model-path /home/weights/Kimi-K3-w4a8-int-moe \
-	--tokenizer-path /home/weights/Kimi-K3-w4a8-int-moe \
+python3 -m sglang.launch_server \
+	--max-total-tokens 65536 \
+	--chunked-prefill-size 65536 \
+	--model-path /home/weights/Kimi-K3-W4A8 \
+	--tokenizer-path /home/weights/Kimi-K3-W4A8 \
 	--model-loader-extra-config '{"enable_multithread_load": true}' \
 	--trust-remote-code \
 	--attention-backend ascend \
@@ -238,7 +242,7 @@ sglang serve \
 	--hicache-ratio 2 \
 	--hicache-write-policy write_through \
 	--hicache-storage-backend npu_memcache \
-	--hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5000", "config_store_url":"tcp://127.0.0.1:6000", "log_level":"info", "world_size":256, "protocol": "device_sdma", "dram_size": "1GB"}'
+	--hicache-storage-backend-extra-config '{"meta_service_url":"tcp://80.5.17.37:5007", "config_store_url":"tcp://80.5.17.37:6007", "log_level":"info", "world_size":256, "protocol": "device_sdma", "dram_size": "1GB"}'
 
 ```
 # A5 - 原始
