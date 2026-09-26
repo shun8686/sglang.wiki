@@ -32,11 +32,11 @@ source /usr/local/Ascend/nnal/atb/set_env.sh
 
 # profiling
 # export SGLANG_NPU_PROFILING=1
-# export SGLANG_NPU_PROFILING_BS=4
-# export SGLANG_NPU_PROFILING_PATH="/home/hanwlax/workspace/progress/kimi_k3/profiling"
+export SGLANG_NPU_PROFILING_BS=4
+export SGLANG_NPU_PROFILING_PATH="/home/hanwlax/workspace/progress/kimi_k3/profiling"
 
 # A/B
-export SGLANG_NPU_USE_FUSED_KDA_EXTEND=0  # 1 means new ops, 0 means old correct ops (for ascendC correctness, local changes), accurracy regressionon A3 (ascencC kda prefill)
+export SGLANG_NPU_USE_FUSED_KDA_EXTEND=1  # 1 means new ops, 0 means old correct ops (for ascendC correctness, local changes), accurracy regressionon A3 (ascencC kda prefill)
 
 # MXFP8 quant (for A5)
 export SGLANG_NPU_MOE_SITU_MXFP8_FUSED=0
@@ -51,7 +51,7 @@ export SGLANG_NPU_FINE_GRAINED_MOE_DUAL_STREAM=0
 CODEPATH="/home/hanwlax/test-codes/k3"
 SGLANG_PATH="${CODEPATH}/sglang-nz/python"
 KERNEL_PATH="${CODEPATH}/sgl-kernel-npu/python/sgl_kernel_npu"
-# export PYTHONPATH="${SGLANG_PATH}${KERNEL_PATH:+:${KERNEL_PATH}}${PYTHONPATH:+:${PYTHONPATH}}"
+#export PYTHONPATH="${SGLANG_PATH}${KERNEL_PATH:+:${KERNEL_PATH}}${PYTHONPATH:+:${PYTHONPATH}}"
 
 export TRITON_CACHE_DIR="/root/.cache/sglang/triton"
 
@@ -113,8 +113,8 @@ do
             --dtype bfloat16 \
             --tp-size 64 \
             --enable-dp-attention --dp-size 4 --enable-dp-lm-head \
-            --enable-shared-experts-attn-tp --enable-dense-mlp-attn-tp \
             --mem-fraction-static 0.75 \
+            --max-total-tokens 250000 \
             --max-mamba-cache-size 240 \
             --chunked-prefill-size 20480 \
             --cuda-graph-bs-decode $CUDA_GRAPH_BS \
@@ -125,14 +125,28 @@ do
             --moe-a2a-backend deepep \
             --enable-shared-experts-attn-tp \
             --enable-dense-mlp-attn-tp \
-            --disable-radix-cache \
-            --cuda-graph-backend-decode disabled \
             --deepep-mode auto \
+            --speculative-draft-model-quantization unquant \
+            --speculative-algorithm DSPARK \
+            --speculative-draft-model-path "$DRAFT_MODEL_PATH" \
+            --speculative-dspark-block-size 7 \
+            --speculative-draft-attention-backend ascend \
+            --speculative-eagle-topk 1 \
+            --enable-hierarchical-cache \
+            --hicache-io-backend kernel_ascend \
+            --enable-cache-report \
+            --hicache-ratio 2 \
+            --hicache-write-policy write_through \
+            --hicache-storage-backend npu_memcache \
+            --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://192.168.25.209:5007", "config_store_url":"tcp://192.168.25.209:6007", "log_level":"info", "world_size":256, "protocol": "device_sdma", "dram_size": "1GB"}' \
             --watchdog-timeout 9000  2>&1 | tee "logs/run_32p_mix_$(date +%Y-%m-%d_%H-%M-%S).log"
 
         exit "${PIPESTATUS[0]}"
     fi
 done
+
+exit 1
+
 ```
 
 # 服务启动参数 - A3 - 极光
