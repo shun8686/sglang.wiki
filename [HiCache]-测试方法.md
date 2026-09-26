@@ -1,4 +1,41 @@
-# 方法一：使用benchserving压测，触发L1 cache驱逐到L2
+# 启动memcache服务
+```启动命令
+python -m sglang.srt.mem_cache.storage.npu_memcache.start_meta_service --config_path "metaservice_config.json"
+```
+metaservice_config.json的内容：
+```json
+{
+    "meta_service_url": "tcp://141.61.94.103:5007",
+    "config_store_url": "tcp://141.61.94.103:6007",
+    "metrics_url": "http://141.61.94.103:8007"
+}
+```
+其中，ip修改为运行改memcache服务的服务器的IP，可以选sglang服务器中的一台，端口可自定义
+
+# 启动sglang服务
+脚本删掉--disable-radix-cache，并增加：
+```shell
+  --enable-hierarchical-cache \
+  --hicache-io-backend kernel_ascend \
+  --enable-cache-report \
+  --hicache-ratio 2 \
+  --hicache-write-policy write_through \
+  --hicache-storage-backend npu_memcache \
+  --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://141.61.94.103:5007", "config_store_url":"tcp://141.61.94.103:6007", "log_level":"info", "world_size":256, "protocol": "device_sdma", "dram_size": "1GB"}'
+```
+注意：
+1、IP和端口和上面memcache服务配置的IP和端口保持一致；
+2、"protocol"的值： A3是device_sdma，A5是device_urma
+
+模型启动参数参考：
+Qwen3.6: https://github.com/shun8686/sglang/wiki/%5BHiCache%5D-Qwen3.6-%E5%8D%95%E6%9C%BA%E6%B7%B7%E9%83%A8
+GLM5.2：https://github.com/shun8686/sglang/wiki/%5BHiCache%5D-GLM-5.2-%E5%8F%8C%E6%9C%BA%E6%B7%B7%E9%83%A8
+
+# 测试
+## 精度测试
+使用evalscope或aisbench测试即可
+
+## 使用benchserving压测，触发L1 cache驱逐到L2
 ```shell
 unset http_proxy
 unset https_proxy
@@ -26,7 +63,7 @@ python3 -m sglang.benchmark.serving \
   --cache-report 
 ```
 
-# 方法二：针对不同模型做精准测试，L1/L2/L3
+## 针对不同模型做精准测试，L1/L2/L3
 ```python
 """
 NPU HiCache L2/L3 coverage
