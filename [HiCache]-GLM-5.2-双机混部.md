@@ -148,10 +148,12 @@ export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK="32"
 export DEEPEP_HYBRID_DEPLOYMENT="1"
 export DEEP_NORMAL_MODE_USE_INT8_QUANT="1"
 
+export SGLANG_HICACHE_HOST_MEM_BACKEND=memfabric
+
 # ========================= 启动 sglang 服务 =========================
 python3 -m sglang.launch_server \
-    --max-total-tokens 12800 \
-    --chunked-prefill-size 1024 \
+    --max-total-tokens 65536 \
+    --chunked-prefill-size 65536 \
     --trust-remote-code \
     --model "/root/.cache/modelscope/hub/models/Eco-Tech/GLM-5.2-w8a8" \
     --attention-backend ascend \
@@ -160,7 +162,7 @@ python3 -m sglang.launch_server \
     --dp-size 8 \
     --enable-dp-attention \
     --max-prefill-tokens 280000 \
-    --mem-fraction-static 0.76 \
+    --mem-fraction-static 0.88 \
     --context-length 135000 \
     --served-model-name glm-5.2-w8a8 \
     --cuda-graph-max-bs-decode 4 \
