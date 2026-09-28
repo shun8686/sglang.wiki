@@ -1,4 +1,47 @@
-# 启动memcache服务
+# L2
+## 启动sglang服务
+脚本删掉--disable-radix-cache，并增加：
+```shell
+  --enable-hierarchical-cache \
+  --hicache-io-backend kernel_ascend \
+  --enable-cache-report \
+  --hicache-ratio 2 \
+  --hicache-write-policy write_through \
+```
+## 测试
+### 精度测试
+使用evalscope或aisbench测试即可，要求精度相比不开启hicache不恶化
+### 使用benchserving压测，触发L1 cache驱逐到L2
+```shell
+unset http_proxy
+unset https_proxy
+unset HTTP_PROXY
+unset HTTPS_PROXY
+
+MODEL_PATH="${MODEL_PATH:-/home/weights/DeepSeek-V4-Flash-0731-w8a8}"
+python3 -m sglang.benchmark.serving \
+  --host 127.0.0.1 \
+  --port 30122 \
+  --backend sglang \
+  --dataset-name generated-shared-prefix \
+  --backend sglang \
+  --gsp-num-groups 3 \
+  --gsp-prompts-per-group 32 \
+  --gsp-system-prompt-len 57344 \
+  --gsp-question-len 6144 \
+  --gsp-output-len 1024 \
+  --max-concurrency 32 \
+  --random-range-ratio 1 \
+  --seed 100 \
+  --model $MODEL_PATH \
+  --tokenizer $MODEL_PATH \
+  --warmup-requests 16 \
+  --cache-report 
+```
+结果能看到DEVICE（L1）和HOST(L2)的命中率
+
+# L3
+## 启动memcache服务
 ```启动命令
 python -m sglang.srt.mem_cache.storage.npu_memcache.start_meta_service --config_path "metaservice_config.json"
 ```
@@ -12,7 +55,7 @@ metaservice_config.json的内容：
 ```
 其中，ip修改为运行改memcache服务的服务器的IP，可以选sglang服务器中的一台，端口可自定义
 
-# 启动sglang服务
+## 启动sglang服务
 脚本删掉--disable-radix-cache，并增加：
 ```shell
   --enable-hierarchical-cache \
@@ -33,11 +76,11 @@ Qwen3.6: https://github.com/shun8686/sglang/wiki/%5BHiCache%5D-Qwen3.6-%E5%8D%95
 
 GLM5.2：https://github.com/shun8686/sglang/wiki/%5BHiCache%5D-GLM-5.2-%E5%8F%8C%E6%9C%BA%E6%B7%B7%E9%83%A8
 
-# 测试
-## 精度测试
+## 测试
+### 精度测试
 使用evalscope或aisbench测试即可
 
-## 使用benchserving压测，触发L1 cache驱逐到L2
+### 使用benchserving压测，触发L1 cache驱逐到L2
 ```shell
 unset http_proxy
 unset https_proxy
@@ -65,7 +108,7 @@ python3 -m sglang.benchmark.serving \
   --cache-report 
 ```
 
-## 针对不同模型做精准测试，L1/L2/L3
+### 针对不同模型做精准测试，L1/L2/L3
 ```python
 """
 NPU HiCache L2/L3 coverage
