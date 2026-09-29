@@ -1,3 +1,4 @@
+# 脚本
 ```
 """
 NPU HiCache L2/L3 coverage
@@ -494,3 +495,156 @@ if __name__ == "__main__":
     unittest.main()
 
 ```
+
+# NPU HiCache 分层缓存测试设计经验总结
+
+> 来源：`test_design/test_npu_hicache_npu_memcache.py` 的编写与调通过程。
+> 覆盖模型：Qwen3.6-35B-A3B（FULL+MAMBA 混合 MoE）、DeepSeek V4（MLA + SWA 稀疏四池）。
+> 服务：SGLang NPU（Ascend），`--enable-hierarchical-cache` + `--hicache-storage-backend npu_memcache`。
+
+---
+
+## 1. 三层缓存模型与观测手段
+
+| 层 | 位置 | 触达条件 |
+|---|---|---|
+| L1 device | NPU KV 池（`--max-total-tokens`） | 前缀匹配直接命中 |
+| L2 host | CPU 侧镜像池（`--hicache-ratio` × L1） | L1 淘汰后（write_through 下 insert 时即备份） |
+| L3 storage | npu_memcache（SDMA 到外部存储） | L2 也淘汰后，或手动 flush |
+
+**观测方法（最重要）**：`/generate` 返回的 `meta_info.cached_tokens_details` 含
+`device / host / storage` 三元组，测试的核心断言全部建立在这三个数上：
+
+```python
+def _tier_details(meta_info):
+    d = meta_info.get("cached_tokens_details") or {}
+    return (meta_info["cached_tokens"], d.get("device", 0),
+            d.get("host", 0), d.get("storage", 0))
+```
+
+注意 `/generate` 的 JSON 是 **list**（取 `r.json()[0]`），不是 dict。
+
+## 2. 核心机制发现（均为实测，勿凭直觉假设）
+
+### 2.1 命中时序：有 sidecar 状态的模型要 prime 多次
+
+- **混合 Mamba**（`SGLANG_NPU_HICACHE_MAMBA_IO=sync/async` 均一致）：
+  请求结束时 `prepare_for_caching_req` 才把 mamba checkpoint 挂到 radix 节点
+  （`unified_cache/components/mamba.py`），与下一请求的前缀匹配在调度器
+  event loop 里错开一轮 → 新前缀要 **3 次请求才报 device 命中**（#1/#2 cached=0）。
+- **纯注意力**（DSV4）：KV 同步入树，**第 2 次即命中**。
+- `SGLANG_NPU_HICACHE_MAMBA_IO` 只选 device↔host 拷贝算子（torch fallback
+  vs sgl-kernel-npu 直传 kernel），**不影响可见性时序**。
+- **sleep 无效**：这是轮次顺序问题，不是时间延迟问题。
+
+测试用 `_prime_on_device` 连发 `prime_requests` 次，取最后一次为
+**resident 基准输出**。
+
+### 2.2 cache_align_tokens：可缓存前缀会被向下取整
+
+带状态 sidecar 的组件会把有效缓存长度 floor 到自己的粒度：
+
+| 模型 | 公式 | 3200-token prompt 实际 cached |
+|---|---|---|
+| Qwen3.6（mamba） | `lcm(max(64, page), page, mamba_track_interval)` = lcm(128,128,256) = **256** | 3072（24 页） |
+| Kimi K3（KDA，mambaish 路径） | 同上公式（KDA chunk=FLA 64）= **256** | 3072（24 页） |
+| DeepSeek V4（c128 sidecar） | `128 × c128_page_size(16)` = **2048** | 2048（16 页） |
+| GLM5.2（GlmMoeDsa） | 实测 cached=3072，page_size=128（NPU 默认），FULL 组件无 floor，根因未定 = **256** | 3072（24 页） |
+
+- `mamba_track_interval` 默认 256（不设也是它）；`c128_page_size` 默认 16。
+- sidecar 组件注册条件见 `mem_cache/registry.py`：mambaish → MAMBA
+  （`mambaish_config` 含 KDA/KimiLinear/GDN/glm5_next 等，见
+  `hybrid_arch.py`），`req_to_token_pool.req_to_c128_sidecar` 存在 →
+  C128（DSV4 专属），其余模型只有 FULL。
+- 定新模型值：**实测最可靠**——同一 prompt 发两次看 `cached_tokens`；
+  测试里对 prime 的断言就是 `cached == PROMPT_LEN // align * align`，
+  填错会直接报出实际值。
+
+### 2.3 淘汰阈值：由最小子池决定，而非 FULL 池
+
+- **淘汰触发**：某子池分配失败 → `evict_for_alloc` 从 LRU 逐出 radix 节点
+  （write_through 下节点早已备份到 host → 表现为 host 命中）。
+- **Qwen3.6**：只有 FULL 池（65536/128 = 512 页），每 peer 占 24 页
+  → 阈值 **20 个 peer**（19 留 L1，20 淘汰）。
+- **DSV4**：FULL+SWA+C4+C128 四池（`pool_configurator.py`）：
+  `swa = full × swa_full_tokens_ratio（~0.2-0.25）≈ 102-128 页` 是瓶颈，
+  每 peer 占 ~25 SWA 页 → 阈值仅 **3 个 peer**！
+- **GLM5.2（GlmMoeDsa）**：FULL 组件 only（server.log 确认），
+  page_size=128（NPU 默认），每 peer 24 页，池 512 页 → 推算阈值 ~21
+ （profile 暂用 22/17，待实测校准）。
+- **Kimi K3（KDA）**：mambaish 路径但 FULL 池与 Qwen 同为 512 页、
+  每 peer 24 页 → 推算阈值 ~20（profile 暂用 22/17，待实测校准；
+  KDA state 槽位可能额外压低 max_running_requests，不影响本用例）。
+- **教训**：`--max-total-tokens` 只定 FULL 池；多池模型的阈值可能比
+  按 FULL 池推算小一个数量级。所有压力数必须实测 sweep，并留 1~2 的裕量。
+
+### 2.4 文本保真：load-back 不总是位精确
+
+- **mamba（bf16 checkpoint 重放）**：随机 token id prompt 的输出在
+  load-back 后高频翻转（6/8 seed 在第 4~19 token 分歧，L2/L3 分歧位置相同
+  → 是 checkpoint 重放路径的通病，非某层存储的缺陷）。原因是 OOD 随机
+  token 上每步 logprob 近平局，重放的微小数值差被放大。
+- **对策**：用 `/tokenize` 切真实自然语言语料做 prompt——自然文本下 8/8
+  严格一致。
+- **纯注意力（DSV4）**：load-back 是 KV 位拷贝（无重放），理论上随机
+  prompt 也可，统一用自然语料保持一致。
+- **对比基准**：cold 全 prefill 输出与 checkpoint 重放本就不同（混合模型
+  路径差异），**不能**拿第一次 cold 输出当期望值；必须用 resident
+  （device 命中那次）输出做基准。
+
+### 2.5 清理接口的坑
+
+- `POST /flush_cache` **不清 L3 storage**；L3 清空要用
+  `POST /clear_hicache_storage`。
+- 原 `_clear_storage_backend` 有 `f" {url}"`（URL 前导空格）bug →
+  请求直接 404 且静默失败。URL 拼接要 strip。
+
+## 3. 可复用的测试结构
+
+```
+setUpClass
+  ├─ 读 MODEL_PRESETS[profile]（环境变量 HICACHE_TEST_MODEL 切换）
+  ├─ 派生 expected_cached_len / peer_pages
+  └─ /tokenize 生成互不相交的自然语料 prompt（数量按 peer 数动态补）
+
+test_npu_only_l1            → 调 restores_from_l2(少, expect_evict=False)
+test_npu_restores_from_l2   → prime → 压力 → 断言 host>0 / device=0 → 文本=resident
+test_npu_restores_from_l3   → prime → /flush_cache → 断言 storage>0/device=host=0
+                              → 再请求 → 断言回到 device>0，文本=resident
+```
+
+断言写法要点：
+
+1. **每个断言携带完整三元组**：`assertGreater(cached, 0,
+   f"cached={c} device={d} host={h} storage={s}")` —— 失败时一眼看出
+   淘汰过头/不足。
+2. **淘汰边界断言成对**（evict=阈值+裕量 / l1_only=阈值-裕量），
+   并把实测阈值写进注释。
+3. **profile 参数化**：`cache_align_tokens / prime_requests / commit_lag /
+   pressure_peers_*` 是唯一换模型要动的地方；常量必须有"实测 or 推算"标注。
+
+## 4. 调通过程中的误判记录（避免重蹈）
+
+| 误判 | 排除手段 |
+|---|---|
+| 以为不命中是容量不够 | 极小 peer 数复现 → 与容量无关 |
+| 怀疑 routed_dp_rank 影响匹配 | 带/不带 rank 矩阵实验 → 行为一致 |
+| 怀疑 async mamba IO 导致 3 次命中 | sync 下完全一致 → 是提交滞后一轮 |
+| 按 FULL 池推 DSV4 阈值 ~32 | 实测 n=3 就淘汰 → SWA 池才是瓶颈 |
+| 用 cold 输出做文本基准 | resident 与 L2/L3 恢复严格一致、cold 不一致 → 换基准 |
+| 随机 token 导致文本断言随机失败 | 换自然语料 → 8/8 稳定 |
+
+## 5. 新模型适配清单（checklist）
+
+1. 确定 `cache_align_tokens`（实测两次请求的 cached_tokens，或按 §2.2 公式推）。
+2. 确定 `prime_requests` / `commit_lag`（有状态 sidecar → 3/True）。
+3. **实测淘汰阈值**：从 n=1 起步逐个加压，记录 `[cached device host]`
+   由 device→host 的拐点；注意先查 server.log 里各子池大小
+   （DSV4 找 `DSV4 SWA sizing` 行），判断哪个池最小。
+4. 检查输出保真路径（位拷贝 or 状态重放），决定 prompt 语料与断言严格度。
+5. 确认 `--page-size`、`--max-total-tokens`、`--hicache-ratio` 与共享常量一致。
+6. 切换服务/模型不改代码：`HICACHE_TEST_URL`（服务地址，默认
+   127.0.0.1:8869）+ `HICACHE_TEST_MODEL`（profile）。
+
+
+
