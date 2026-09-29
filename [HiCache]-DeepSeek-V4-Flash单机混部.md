@@ -172,7 +172,7 @@ export SGLANG_FORCE_COARSE_WAR_BARRIER=1
 export DEEPEP_HYBRID_DEPLOYMENT=1
 
 python3 -m sglang.launch_server \
-    --model-path "/mnt/paas/weights/DeepSeek-V4-Flash-0731-w8a8" \
+    --model-path "/mnt/share/weight/DeepSeek-V4-Flash-0731-w8a8" \
     --page-size 128 \
     --tp-size 16 \
     --trust-remote-code \
@@ -192,7 +192,7 @@ python3 -m sglang.launch_server \
     --kv-cache-dtype bfloat16 \
     --cuda-graph-bs-decode 1 2 4 8 10 \
     --speculative-algorithm DSPARK \
-    --speculative-draft-model-path "/mnt/paas/weights/DeepSeek-V4-Flash-0731-w8a8" \
+    --speculative-draft-model-path "/mnt/share/weight/DeepSeek-V4-Flash-0731-w8a8" \
     --speculative-draft-model-quantization modelslim \
     --speculative-draft-attention-backend ascend \
     --speculative-num-draft-tokens  6 \
