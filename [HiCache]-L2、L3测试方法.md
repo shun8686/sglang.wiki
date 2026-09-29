@@ -27,8 +27,8 @@ python3 -m sglang.benchmark.serving \
   --backend sglang \
   --gsp-num-groups 3 \
   --gsp-prompts-per-group 32 \
-  --gsp-system-prompt-len 57344 \
-  --gsp-question-len 6144 \
+  --gsp-system-prompt-len 28800 \
+  --gsp-question-len 3200 \
   --gsp-output-len 1024 \
   --max-concurrency 32 \
   --random-range-ratio 1 \
