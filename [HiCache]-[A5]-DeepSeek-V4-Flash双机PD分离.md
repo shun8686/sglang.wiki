@@ -1,4 +1,4 @@
-# DeepSeek V4 Pro双机PD分离 - A5 - 原始
+# A5 - 原始
 ```shell
 #!/bin/bash
 
@@ -241,7 +241,7 @@ exit 1
 #     --decode http://141.61.133.108:30000 \
 #     --host 141.61.133.106 --port 6611
 ```
-# DeepSeek V4 Pro双机PD分离 - A5 - 极光
+# A5 - 极光
 ## Prefill
 ```shell
 #!/bin/bash
