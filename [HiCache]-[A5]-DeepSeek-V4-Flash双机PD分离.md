@@ -335,7 +335,6 @@ export GLOO_SOCKET_IFNAME=data0.3001
       --enable-metrics
 
 ```
-# DeepSeek V4 Pro双机PD分离 - A5 - 极光
 ## Decode
 ```shell
 #!/bin/bash
