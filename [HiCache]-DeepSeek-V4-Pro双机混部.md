@@ -197,10 +197,6 @@ python3 -m sglang.launch_server --model-path ${MODEL_PATH} \
 # ===== Cleanup =====
 unset https_proxy http_proxy HTTPS_PROXY HTTP_PROXY ASCEND_LAUNCH_BLOCKING
 
-pkill -9 python  2>/dev/null || true
-pkill -9 sglang 2>/dev/null || true
-pkill -9 VLLM   2>/dev/null || true
-
 # ===== Environment =====
 echo performance | tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
 sysctl -w vm.swappiness=0
@@ -267,8 +263,8 @@ export SGLANG_DSPARK_QUANT_AUDIT_STRICT=0
 export HCCL_HOST_SOCKET_PORT_RANGE=auto
 
 python3 -m sglang.launch_server \
-  --max-total-tokens 12800 \
-  --chunked-prefill-size 16384 \
+  --max-total-tokens 65536 \
+  --chunked-prefill-size 65536 \
   --model-path /home/weights/DeepSeek-V4-Pro-0813-w4a8 \
   --served-model-name dsv4 \
   --tp-size 32 \
@@ -297,6 +293,9 @@ python3 -m sglang.launch_server \
   --hicache-storage-backend npu_memcache \
   --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5000", "config_store_url":"tcp://127.0.0.1:6000", "log_level":"info", "world_size":256, "protocol": "device_sdma", "dram_size": "1GB"}'
 
-# chunked-prefill-size = dp-size * 1024
-
 ```
+
+
+
+
+
