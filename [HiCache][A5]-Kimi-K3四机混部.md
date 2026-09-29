@@ -135,8 +135,8 @@ fi
 
 ```
 # A5 - 极光
-GLOO_SOCKET_IFNAME需指定data0.173
-当前只支持Kimi K3原始权重, 不支持量化权重
+GLOO_SOCKET_IFNAME需指定data0.173  
+当前只支持Kimi K3原始权重, 不支持量化权重  
 ```shell
 #!/bin/bash
 
