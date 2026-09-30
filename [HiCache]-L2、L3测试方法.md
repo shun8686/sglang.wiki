@@ -64,7 +64,7 @@ metaservice_config.json的内容：
   --hicache-ratio 2 \
   --hicache-write-policy write_through \
   --hicache-storage-backend npu_memcache \
-  --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://141.61.94.103:5007", "config_store_url":"tcp://141.61.94.103:6007", "log_level":"info", "world_size":256, "protocol": "device_sdma", "dram_size": "1GB"}'
+  --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://141.61.94.103:5007", "config_store_url":"tcp://141.61.94.103:6007", "log_level":"info", "world_size":256, "protocol": "device_sdma", "dram_size": "30GB"}'
 ```
 注意：
 1、IP和端口和上面memcache服务配置的IP和端口保持一致；
