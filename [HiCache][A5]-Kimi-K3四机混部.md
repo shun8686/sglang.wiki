@@ -119,7 +119,7 @@ for i in "${!D_IP[@]}"; do
                 --hicache-ratio 2 \
                 --hicache-write-policy write_through \
                 --hicache-storage-backend npu_memcache \
-                --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://141.61.94.103:5007", "config_store_url":"tcp://141.61.94.103:6007", "log_level":"info", "world_size":256, "protocol": "device_urma", "dram_size": "1GB"}' \
+                --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://141.61.94.103:5007", "config_store_url":"tcp://141.61.94.103:6007", "log_level":"info", "world_size":128, "protocol": "device_urma", "dram_size": "30GB"}' \
                 2>&1 | tee "logs/run32p_$(date +%Y-%m-%d_%H-%M-%S).log" "logs/run32p_latest.log"
 
             exit 0   # 正常结束（原为 exit 1，改为 0 表示成功）
@@ -223,6 +223,6 @@ python3 -m sglang.launch_server \
 --hicache-ratio 2 \
 --hicache-write-policy write_through \
 --hicache-storage-backend npu_memcache \
---hicache-storage-backend-extra-config '{"meta_service_url":"tcp://141.61.94.103:5007", "config_store_url":"tcp://141.61.94.103:6007", "log_level":"info", "world_size":256, "protocol": "device_urma", "dram_size": "1GB"}'
+--hicache-storage-backend-extra-config '{"meta_service_url":"tcp://141.61.94.103:5007", "config_store_url":"tcp://141.61.94.103:6007", "log_level":"info", "world_size":128, "protocol": "device_urma", "dram_size": "30GB"}'
 
 ```
