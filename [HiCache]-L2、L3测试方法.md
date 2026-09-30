@@ -70,6 +70,7 @@ metaservice_config.json的内容：
 1、IP和端口和上面memcache服务配置的IP和端口保持一致；
 2、"protocol"的值： A3是device_sdma，A5是device_urma；
 3、world_size设成：集群加起来所有的rank数（tp-size * pp-size）,包括P和D一起；
+4、dram_size设成：这是每个rank贡献出来多少，一般设30GB, rank多的话设置小一点，rank加起来128，dram_size可以设置为10G-20G
 
 模型启动参数参考：
 
