@@ -208,9 +208,16 @@ class TestNPUHiCache(CustomTestCase):
         )
         cls.peer_pages = cls.expected_cached_len // cls.page_size
 
-        _flush_cache(cls.base_url)
-        cls._clear_storage_backend()
         cls.prompts = cls._build_prompts()
+
+    def setUp(self):
+        # /flush_cache only clears L1/L2 (radix tree + host pool); the L3
+        # storage backend survives it. Clear both per test method so each
+        # case starts from a true cold state — otherwise write-through data
+        # left by a previous test makes the L3 cold request a storage hit.
+        super().setUp()
+        _flush_cache(self.base_url)
+        self._clear_storage_backend()
 
     @classmethod
     def _build_prompts(cls):
@@ -400,7 +407,6 @@ class TestNPUHiCache(CustomTestCase):
 
     def test_npu_restores_from_l3(self):
         """L3 restore test"""
-        _flush_cache(self.base_url)
 
         base_prompt = self.prompts[0]
 
