@@ -71,6 +71,9 @@ metaservice_config.json的内容：
 2、"protocol"的值： A3是device_sdma，A5是device_urma；  
 3、world_size设成：集群加起来所有的rank数（tp-size * pp-size）,包括P和D一起；  
 4、dram_size设成：这是每个rank贡献出来多少，一般设30GB, rank多的话设置小一点，rank加起来128，dram_size可以设置为10G-20G  
+   更准确点计算，在主机上执行free -g 看当前单节点可用内存，单节点可用内存除以单节点rank数，就得到最大dram_size，实际小一点  
+<img width="1231" height="96" alt="image" src="https://github.com/user-attachments/assets/1a514a62-dd15-4473-9cd6-c0872634b985" />  
+例如A3环境，单节点tp-size=16, 则554/16 = 34，dram_size设成30GB
 
 ## 测试
 ### 精度测试
