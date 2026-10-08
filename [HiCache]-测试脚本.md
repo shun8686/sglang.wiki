@@ -14,8 +14,7 @@ Server requirements (see launch script):
 
 Select the model profile with the HICACHE_TEST_MODEL env var (default
 "qwen3.6-hybrid-mamba"):
-
-    HICACHE_TEST_MODEL=deepseek-v4 python3 test_npu_hicache_npu_memcache.py
+    HICACHE_TEST_URL=http://127.0.0.1:8869 HICACHE_TEST_MODEL=deepseek-v4 python3 test_npu_hicache_npu_memcache.py
 
 Everything model-specific lives in MODEL_PRESETS below; the shared server
 knobs are the constants right above it. Per-model behaviours covered:
@@ -78,6 +77,9 @@ from sglang.test.test_utils import (
 # Shared server knobs — must match the launch script of the server under test.
 # ---------------------------------------------------------------------------
 URL_FOR_TEST = os.environ.get("HICACHE_TEST_URL", "http://127.0.0.1:8869")
+# model name: qwen3.6-hybrid-mamba、deepseek-v4、glm5.2-dsa、kimi-k3-kda
+MODEL_NAME = os.environ.get("HICACHE_TEST_MODEL", "qwen3.6-hybrid-mamba")
+
 PAGE_SIZE = 128  # --page-size
 PROMPT_LEN = 3200  # pressure prompt length in tokens
 MAX_TOTAL_TOKENS = 65536  # --max-total-tokens (L1 device KV pool)
@@ -156,8 +158,6 @@ MODEL_PRESETS = {
         pressure_peers_l1_only=17,
     ),
 }
-
-MODEL_NAME = os.environ.get("HICACHE_TEST_MODEL", "qwen3.6-hybrid-mamba")
 
 # Natural-language corpus, sized dynamically in _build_prompts to cover
 # base + pressure peers as disjoint PROMPT_LEN-token windows.
