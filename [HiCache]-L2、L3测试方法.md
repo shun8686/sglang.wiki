@@ -106,9 +106,17 @@ python3 -m sglang.benchmark.serving \
   --warmup-requests 16 \
   --cache-report 
 ```
+观察benchserving打印结果中device(L1)和host(L2)的命中情况是否正常
 
 ### 针对不同模型做精准测试，L1/L2/L3
-见：https://github.com/shun8686/sglang/wiki/%5BHiCache%5D-%E6%B5%8B%E8%AF%95%E8%84%9A%E6%9C%AC
+python测试脚本见：https://github.com/shun8686/sglang/wiki/%5BHiCache%5D-%E6%B5%8B%E8%AF%95%E8%84%9A%E6%9C%AC
+执行方法：
+```shell
+export HICACHE_TEST_URL=http://127.0.0.1:8869
+export HICACHE_TEST_MODEL=deepseek-v4
+python3 test_npu_hicache_npu_memcache.py
+```
+HICACHE_TEST_MODEL取值: qwen3.6-hybrid-mamba、deepseek-v4、glm5.2-dsa、kimi-k3-kda
 
 ### 其他
 ```shell
