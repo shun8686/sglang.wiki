@@ -1,5 +1,5 @@
-# L2
-## 启动sglang服务
+# 一、L2 hicache测试
+## 1 启动sglang服务
 脚本删掉--disable-radix-cache，并增加：
 ```shell
   --enable-hierarchical-cache \
@@ -8,10 +8,10 @@
   --hicache-ratio 2 \
   --hicache-write-policy write_through \
 ```
-## 测试
-### 精度测试
+## 2 测试
+### 2.1 精度测试
 使用evalscope或aisbench测试即可，要求精度相比不开启hicache不恶化
-### 使用benchserving压测，触发L1 cache驱逐到L2
+### 2.2 使用benchserving压测，触发L1 cache驱逐到L2
 ```shell
 unset http_proxy
 unset https_proxy
@@ -40,8 +40,8 @@ python3 -m sglang.benchmark.serving \
 ```
 结果能看到DEVICE（L1）和HOST(L2)的命中率
 
-# L3
-## 启动memcache服务
+# 二、L3 hicache测试
+## 1 启动memcache服务
 ```启动命令
 python -m sglang.srt.mem_cache.storage.npu_memcache.start_meta_service --config_path "metaservice_config.json"
 ```
@@ -55,7 +55,7 @@ metaservice_config.json的内容：
 ```
 其中，ip修改为运行改memcache服务的服务器的IP，可以选sglang服务器中的一台，端口可自定义
 
-## 启动sglang服务
+## 2 启动sglang服务
 脚本删掉--disable-radix-cache，并增加：
 ```shell
   --enable-hierarchical-cache \
@@ -75,11 +75,11 @@ metaservice_config.json的内容：
 <img width="1231" height="96" alt="image" src="https://github.com/user-attachments/assets/1a514a62-dd15-4473-9cd6-c0872634b985" />  
 例如A3环境，单节点tp-size=16, 则554/16 = 34，dram_size设成30GB
 
-## 测试
-### 精度测试
+## 3 测试
+### 3.1 精度测试
 使用evalscope或aisbench测试即可
 
-### 使用benchserving压测，触发L1 cache驱逐到L2
+### 3.2 使用benchserving压测，触发L1 cache驱逐到L2
 ```shell
 unset http_proxy
 unset https_proxy
@@ -108,7 +108,7 @@ python3 -m sglang.benchmark.serving \
 ```
 观察benchserving打印结果中device(L1)和host(L2)的命中情况是否正常
 
-### 针对不同模型做精准测试，L1/L2/L3
+### 3.3 针对不同模型做精准测试，L1/L2/L3
 python测试脚本见：https://github.com/shun8686/sglang/wiki/%5BHiCache%5D-%E6%B5%8B%E8%AF%95%E8%84%9A%E6%9C%AC
 执行方法：
 ```shell
@@ -118,7 +118,7 @@ python3 test_npu_hicache_npu_memcache.py
 ```
 HICACHE_TEST_MODEL取值: qwen3.6-hybrid-mamba、deepseek-v4、glm5.2-dsa、kimi-k3-kda
 
-### 其他
+# 其他
 ```shell
 curl --location 'http://127.0.0.1:8869/v1/chat/completions' \
 --header 'Content-Type:application/json' \
