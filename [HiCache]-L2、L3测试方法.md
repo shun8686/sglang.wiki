@@ -56,6 +56,7 @@ metaservice_config.json的内容：
 其中，ip修改为运行改memcache服务的服务器的IP，可以选sglang服务器中的一台，端口可自定义
 
 ## 2 启动sglang服务
+### 2.1 修改服务参数
 脚本删掉--disable-radix-cache，并增加：
 ```shell
   --enable-hierarchical-cache \
@@ -74,6 +75,19 @@ metaservice_config.json的内容：
    更准确点计算，在主机上执行free -g 看当前单节点可用内存，单节点可用内存除以单节点rank数，就得到最大dram_size，实际小一点  
 <img width="1231" height="96" alt="image" src="https://github.com/user-attachments/assets/1a514a62-dd15-4473-9cd6-c0872634b985" />  
 例如A3环境，单节点tp-size=16, 则554/16 = 34，dram_size设成30GB
+
+### 2.2 FAQ
+1) 如果服务启动报memcache_hybrid.DistributedObjectStore.init failed，日志往上翻，如果是如下错误，则是主机内存空间不够了，需要适当调整：  
+*  dram_size调小，降低L3占用；
+*  hicache-ratio调小，降低L2占用  
+> 2026-10-08 17:20:24.524126 WARN [1705-1705][HYBM hybm_vmm_based_segment.cpp:195 MallocFromHost] Try HalMemCreate use 1GB page not successful, ret:6, than try 2MB page  
+> 2026-10-08 17:21:34.868639 INFO [1709-1709][HYBM hybm_vmm_based_segment.cpp:178 HalMemCreateAdapterFromHost] Try HalMemCreate ret:6 numa:4294967295 spend time:71160749 size:21474836480  
+> 2026-10-08 17:21:34.868701 ERROR [1709-1709][HYBM hybm_vmm_based_segment.cpp:201 MallocFromHost] Try HalMemCreate failed ret:6 device:13 spend time: size:21474836480  
+> 2026-10-08 17:21:34.868708 ERROR [1709-1709][HYBM hybm_vmm_based_segment.cpp:281 AllocLocalMemory] Assert ret == BM_OK, HalMemCreate failed: 6 segType:1 devId:13 size:21474836480  
+> 2026-10-08 17:21:34.868714 ERROR [1709-1709][HYBM hybm_entity_default.cpp:218 AllocLocalMemory] segment allocate slice with size: 21474836480 failed: -6  
+> 2026-10-08 17:21:34.868719 ERROR [1709-1709][HYBM hybm_big_mem_entry.cpp:102 hybm_alloc_local_memory] allocate slice with size: 21474836480, mType: 2 failed: -6  
+> 2026-10-08 17:21:34.868726 ERROR [1709-1709][SMEM smem_bm_entry.cpp:117 AllocDramMem] alloc local host mem failed, size: 21474836480  
+> 2026-10-08 17:21:34.868730 ERROR [1709-1709][SMEM smem_bm_entry.cpp:187 Initialize] alloc dram mem failed, result: -1  
 
 ## 3 测试
 ### 3.1 精度测试
