@@ -69,15 +69,19 @@ metaservice_config.json的内容：
 ```
 注意：  
 1、IP和端口和上面memcache服务配置的IP和端口保持一致；  
-2、"protocol"的值： A3是device_sdma，A5是device_urma；  
-3、world_size设成：集群加起来所有P节点的rank数（tp-size * pp-size）；  
-4、dram_size设成：这是每个rank贡献出来多少，一般设30GB, rank多的话设置小一点，rank加起来128，dram_size可以设置为10G-20G  
-   更准确点计算，在主机上执行free -g 看当前单节点可用内存，单节点可用内存除以单节点rank数，就得到最大dram_size，实际小一点  
+2、protocol： A3设置成device_sdma，A5设置成device_urma；  
+3、world_size：设置成集群加起来所有P节点的rank数（tp-size * pp-size）；  
+4、dram_size：这是每个rank贡献出来多少，一般设10GB~30GB，rank多的话设置小一点。  
+   （更准确点计算，在主机上执行free -g 看当前单节点可用内存，单节点可用内存除以单节点rank数，就得到最大可用dram大小，但实际L3可以的空间还要去掉模型权重占用、L2占用，所以要小，如果执行free -g可用内存本就不足，可以限制清理内存碎片：sync && echo 1 | sudo tee /proc/sys/vm/drop_caches）
 <img width="1231" height="96" alt="image" src="https://github.com/user-attachments/assets/1a514a62-dd15-4473-9cd6-c0872634b985" />  
 例如A3环境，单节点tp-size=16, 则554/16 = 34，dram_size设成30GB
 
 ### 2.2 FAQ
-1) 如果服务启动报memcache_hybrid.DistributedObjectStore.init failed，日志往上翻，如果是如下错误，则是主机内存空间不够了，需要适当调整：  
+1）清理节点内存碎片  
+```shell
+sync && echo 1 | sudo tee /proc/sys/vm/drop_caches
+```
+2) 如果服务启动报memcache_hybrid.DistributedObjectStore.init failed，日志往上翻，如果是如下错误，则是主机内存空间不够了，需要适当调整：  
 *  dram_size调小，降低L3占用；
 *  hicache-ratio调小，降低L2占用  
 > 2026-10-08 17:20:24.524126 WARN [1705-1705][HYBM hybm_vmm_based_segment.cpp:195 MallocFromHost] Try HalMemCreate use 1GB page not successful, ret:6, than try 2MB page  
@@ -88,6 +92,7 @@ metaservice_config.json的内容：
 > 2026-10-08 17:21:34.868719 ERROR [1709-1709][HYBM hybm_big_mem_entry.cpp:102 hybm_alloc_local_memory] allocate slice with size: 21474836480, mType: 2 failed: -6  
 > 2026-10-08 17:21:34.868726 ERROR [1709-1709][SMEM smem_bm_entry.cpp:117 AllocDramMem] alloc local host mem failed, size: 21474836480  
 > 2026-10-08 17:21:34.868730 ERROR [1709-1709][SMEM smem_bm_entry.cpp:187 Initialize] alloc dram mem failed, result: -1  
+
 
 ## 3 测试
 ### 3.1 精度测试
