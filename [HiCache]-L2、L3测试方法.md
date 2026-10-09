@@ -81,7 +81,7 @@ metaservice_config.json的内容：
 ```shell
 sync && echo 1 | sudo tee /proc/sys/vm/drop_caches
 ```
-2) 如果服务启动报memcache_hybrid.DistributedObjectStore.init failed，日志往上翻，如果是如下错误，则是主机内存空间不够了，需要适当调整：  
+2）如果服务启动报memcache_hybrid.DistributedObjectStore.init failed，日志往上翻，如果是如下错误，则是主机内存空间不够了，需要适当调整：  
 *  dram_size调小，降低L3占用；
 *  hicache-ratio调小，降低L2占用  
 > 2026-10-08 17:20:24.524126 WARN [1705-1705][HYBM hybm_vmm_based_segment.cpp:195 MallocFromHost] Try HalMemCreate use 1GB page not successful, ret:6, than try 2MB page  
