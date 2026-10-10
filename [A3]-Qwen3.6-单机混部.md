@@ -36,8 +36,8 @@ python3 -m sglang.launch_server \
     --nnodes 1 \
     --attention-backend ascend \
     --device npu \
-    --chunked-prefill-size 1024 \
-    --max-total-tokens 12800 \
+    --chunked-prefill-size 66536 \
+    --max-total-tokens 66536 \
     --max-prefill-tokens 43400 \
     --trust-remote-code \
     --prefill-max-requests 12 \
