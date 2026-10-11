@@ -3,7 +3,7 @@
 先设置变量  
 HICACHE_TEST_URL={sglang推理url，如http://127.0.0.1:2000}   
 HICACHE_TEST_SERVER_URL={对于PD分离设置为prefill的url, 不是router的，对于PD混部无需设置}  
-HICACHE_TEST_MODEL={qwen3.6-hybrid-mamba、deepseek-v4、glm5.2-dsa、kimi-k3-kda}
+HICACHE_TEST_MODEL={qwen3.6-hybrid-mamba、deepseek-v4、glm5.2-dsa、kimi-k3-kda}  
 执行  
 python xxx.py
 
