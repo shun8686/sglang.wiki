@@ -11,7 +11,7 @@
 ## 2 测试
 ### 2.1 精度测试
 使用evalscope或aisbench测试即可，要求精度相比不开启hicache不恶化
-### 2.2 使用benchserving压测，触发L1 cache驱逐到L2
+### 2.2 使用benchserving压测，触发L1淘汰后从L2恢复
 ```shell
 unset http_proxy
 unset https_proxy
@@ -99,9 +99,25 @@ sync && echo 1 | sudo tee /proc/sys/vm/drop_caches
 
 ## 3 测试
 ### 3.1 精度测试
-使用evalscope或aisbench测试即可
+使用evalscope或aisbench测试即可  
+参考命令：
+```shell
+MODEL_PATH=/home/weights/DeepSeek-V4-Flash-0731-w8a8
 
-### 3.2 使用benchserving压测，触发L1 cache驱逐到L2
+evalscope eval \
+    --model ${MODEL_PATH} \
+    --api-url http://127.0.0.1:6633/v1 \
+    --api-key EMPTY \
+    --eval-type openai_api \
+    --generation-config '{"max_tokens":120000,"top_p":1,"temperature":1,"timeout":6000,"stream":true,"extra_body":{"chat_template_kwargs":{"thinking":true}}}' \
+    --datasets gpqa_diamond \
+    --dataset-args '{"gpqa_diamond":{"local_path":"/mnt/share/dataset/gpqa","subset_list":["gpqa_diamond"]}}' \
+    --eval-batch-size 32 \
+    --ignore-errors \
+    --work-dir ./gpqa/ \
+```
+
+### 3.2 使用benchserving压测，触发L1淘汰后从L2/L3恢复
 ```shell
 unset http_proxy
 unset https_proxy
@@ -128,7 +144,19 @@ python3 -m sglang.benchmark.serving \
   --warmup-requests 16 \
   --cache-report 
 ```
-观察benchserving打印结果中device(L1)和host(L2)的命中情况是否正常
+观察benchserving打印结果中device(L1)、host(L2)、storage(L3)的命中情况是否正常
+```
+----------------Cache Hit Details-----------------
+Total prompt tokens:                     6285195
+Total cached tokens:                     4192256
+  Device:                                3309568
+  Host:                                  423936
+  Storage:                               458752
+Cache hit rate:                          66.7%
+  Device:                                78.9%
+  Host:                                  10.1%
+  Storage:                               10.9%
+```
 
 ### 3.3 针对不同模型做精准测试，L1/L2/L3
 python测试脚本见：  
