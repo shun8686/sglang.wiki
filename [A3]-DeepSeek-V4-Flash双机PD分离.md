@@ -1,4 +1,5 @@
 # A3 - 原始
+## 启动脚本
 双机1p1d在80.5.17.39和40上跑过
 ```shell
 #!/bin/bash
@@ -208,6 +209,45 @@ done
 
 ```
 
+## benchserving压测
+```shell
+MODEL_PATH="${MODEL_PATH:-/home/weights/DeepSeek-V4-Flash-0731-w8a8}"
+python3 -m sglang.benchmark.serving \
+  --host 127.0.0.1 \
+  --port 6633 \
+  --backend sglang \
+  --dataset-name generated-shared-prefix \
+  --backend sglang \
+  --gsp-num-groups 3 \
+  --gsp-prompts-per-group 32 \
+  --gsp-system-prompt-len 57600 \
+  --gsp-question-len 6400 \
+  --gsp-output-len 1024 \
+  --max-concurrency 32 \
+  --random-range-ratio 1 \
+  --seed 100 \
+  --model $MODEL_PATH \
+  --tokenizer $MODEL_PATH \
+  --warmup-requests 16 \
+  --cache-report   
+```
+## gpqa精度测试
+```shell
+MODEL_PATH=/home/weights/DeepSeek-V4-Flash-0731-w8a8
+
+evalscope eval \
+    --model ${MODEL_PATH} \
+    --api-url http://127.0.0.1:6633/v1 \
+    --api-key EMPTY \
+    --eval-type openai_api \
+    --generation-config '{"max_tokens":120000,"top_p":1,"temperature":1,"timeout":6000,"stream":true,"extra_body":{"chat_template_kwargs":{"thinking":true}}}' \
+    --datasets gpqa_diamond \
+    --dataset-args '{"gpqa_diamond":{"local_path":"/home/y30082119/dataset/gpqa","subset_list":["gpqa_diamond"]}}' \
+    --eval-batch-size 32 \
+    --ignore-errors \
+    --work-dir ./gpqa/
+```
+
 # A3 - 极光
 ## Prefill
 ```shell
@@ -215,6 +255,5 @@ done
 ```
 ## Decode
 ```shell
-
 
 ```
