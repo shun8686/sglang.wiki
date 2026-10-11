@@ -38,8 +38,10 @@ python3 -m sglang.benchmark.serving \
   --warmup-requests 16 \
   --cache-report 
 ```
-结果能看到DEVICE（L1）和HOST(L2)的命中率
-如果命中不了host，可调大输入长度和条数，比如输入长度从32k改成64k(gsp-system-prompt-len改成57600,gsp-question-len改成6400
+结果能看到DEVICE（L1）和HOST(L2)的命中率  
+如果命中不了host，则可能是L1的cache足够大，没有触发驱逐，可：  
+1）调大输入长度和条数，比如输入长度从32k改成64k(gsp-system-prompt-len改成57600,gsp-question-len改成6400），gsp-prompts-per-group条数适当调大；  
+2）服务启动参数max_total_tokens调小，即缩小kv cache池大小
 
 # 二、L3 hicache测试
 ## 1 启动memcache服务
