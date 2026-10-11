@@ -1,5 +1,13 @@
 # 脚本
-```
+
+先设置变量  
+HICACHE_TEST_URL={sglang推理url，如http://127.0.0.1:2000}   
+HICACHE_TEST_SERVER_URL={对于PD分离设置为prefill的url, 不是router的，对于PD混部无需设置}  
+HICACHE_TEST_MODEL={qwen3.6-hybrid-mamba、deepseek-v4、glm5.2-dsa、kimi-k3-kda}
+执行  
+python xxx.py
+
+```python
 """
 NPU HiCache L2/L3 coverage
 
@@ -15,6 +23,11 @@ Server requirements (see launch script):
 Select the model profile with the HICACHE_TEST_MODEL env var (default
 "qwen3.6-hybrid-mamba"):
     HICACHE_TEST_URL=http://127.0.0.1:8869 HICACHE_TEST_MODEL=deepseek-v4 python3 test_npu_hicache_npu_memcache.py
+
+For PD-disaggregated runs behind a router, HICACHE_TEST_URL is the router
+(/generate, /flush_cache) and HICACHE_TEST_SERVER_URL must point at a prefill
+engine for the engine-only endpoints (/tokenize, /hicache/storage-backend/clear):
+    HICACHE_TEST_URL=http://127.0.0.1:2000 HICACHE_TEST_SERVER_URL=http://127.0.0.1:8869 ...
 
 Everything model-specific lives in MODEL_PRESETS below; the shared server
 knobs are the constants right above it. Per-model behaviours covered:
@@ -77,6 +90,11 @@ from sglang.test.test_utils import (
 # Shared server knobs — must match the launch script of the server under test.
 # ---------------------------------------------------------------------------
 URL_FOR_TEST = os.environ.get("HICACHE_TEST_URL", "http://127.0.0.1:8869")
+# Engine URL for engine-only endpoints (/tokenize, /hicache/storage-backend/
+# clear). In PD-disaggregated deployments HICACHE_TEST_URL points at the
+# router, which only proxies /generate and /flush_cache — set this to any
+# prefill engine's URL. Defaults to HICACHE_TEST_URL for single-server runs.
+SERVER_URL_FOR_TEST = os.environ.get("HICACHE_TEST_SERVER_URL", URL_FOR_TEST)
 # model name: qwen3.6-hybrid-mamba、deepseek-v4、glm5.2-dsa、kimi-k3-kda
 MODEL_NAME = os.environ.get("HICACHE_TEST_MODEL", "qwen3.6-hybrid-mamba")
 
@@ -186,13 +204,14 @@ class TestNPUHiCache(CustomTestCase):
     @classmethod
     def _clear_storage_backend(cls):
         requests.post(
-            f"{cls.base_url}/hicache/storage-backend/clear", timeout=60
+            f"{cls.admin_url}/hicache/storage-backend/clear", timeout=60
         ).raise_for_status()
 
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
         cls.base_url = URL_FOR_TEST
+        cls.admin_url = SERVER_URL_FOR_TEST
 
         preset = MODEL_PRESETS[MODEL_NAME]
         cls.model_name = MODEL_NAME
@@ -226,7 +245,7 @@ class TestNPUHiCache(CustomTestCase):
         unique pressure prompts. The corpus is sized dynamically to cover
         base + pressure_peers_evict windows."""
         probe = requests.post(
-            f"{cls.base_url}/tokenize", json={"prompt": _CORPUS_PARAGRAPH},
+            f"{cls.admin_url}/tokenize", json={"prompt": _CORPUS_PARAGRAPH},
             timeout=60,
         )
         probe.raise_for_status()
@@ -239,7 +258,7 @@ class TestNPUHiCache(CustomTestCase):
         repeats = -(-min_tokens // tokens_per_para)
         while True:
             resp = requests.post(
-                f"{cls.base_url}/tokenize",
+                f"{cls.admin_url}/tokenize",
                 json={"prompt": _CORPUS_PARAGRAPH * repeats},
                 timeout=120,
             )
@@ -408,6 +427,7 @@ class TestNPUHiCache(CustomTestCase):
     def test_npu_restores_from_l3(self):
         """L3 restore test"""
 
+        _flush_cache(self.base_url)        
         base_prompt = self.prompts[0]
 
         # First request is a cold miss.
@@ -499,6 +519,7 @@ class TestNPUHiCache(CustomTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
 
 ```
 
