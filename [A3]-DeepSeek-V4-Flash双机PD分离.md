@@ -1,4 +1,5 @@
 # A3 - 原始
+双机1p1d在80.5.17.39和40上跑过
 ```shell
 #!/bin/bash
 unset http_proxy
