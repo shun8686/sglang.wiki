@@ -39,6 +39,7 @@ python3 -m sglang.benchmark.serving \
   --cache-report 
 ```
 结果能看到DEVICE（L1）和HOST(L2)的命中率
+如果命中不了host，可调大输入长度和条数，比如输入长度从32k改成64k(gsp-system-prompt-len改成57600,gsp-question-len改成6400
 
 # 二、L3 hicache测试
 ## 1 启动memcache服务
