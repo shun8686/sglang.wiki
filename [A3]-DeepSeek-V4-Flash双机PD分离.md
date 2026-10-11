@@ -231,6 +231,19 @@ python3 -m sglang.benchmark.serving \
   --warmup-requests 16 \
   --cache-report   
 ```
+```
+----------------Cache Hit Details-----------------
+Total prompt tokens:                     6285195
+Total cached tokens:                     4192256
+  Device:                                3309568
+  Host:                                  423936
+  Storage:                               458752
+Cache hit rate:                          66.7%
+  Device:                                78.9%
+  Host:                                  10.1%
+  Storage:                               10.9%
+
+```
 ## gpqa精度测试
 ```shell
 MODEL_PATH=/home/weights/DeepSeek-V4-Flash-0731-w8a8
