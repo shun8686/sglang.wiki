@@ -77,7 +77,7 @@ metaservice_config.json的内容：
 例如A3环境，单节点tp-size=16, 则554/16 = 34，dram_size设成30GB
 
 ### 2.2 FAQ
-1）清理节点内存碎片  
+1）执行free -g 如可用内存过小，可以先清理节点内存碎片  
 ```shell
 sync && echo 1 | sudo tee /proc/sys/vm/drop_caches
 ```
