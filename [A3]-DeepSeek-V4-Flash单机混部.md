@@ -107,7 +107,8 @@ python3 -m sglang.launch_server \
     --hicache-ratio 1.5 \
     --hicache-write-policy write_through \
     --hicache-storage-backend npu_memcache \
-    --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5007", "config_store_url":"tcp://127.0.0.1:6007", "log_level":"info", "world_size":16, "protocol": "device_sdma", "dram_size": "10GB"}'
+    --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5007", "config_store_url":"tcp://127.0.0.1:6007", "log_level":"info", "world_size":16, "protocol": "device_sdma", "dram_size": "10GB"}' \
+    2>&1 | tee sglang_server__$(date +%Y%m%d_%H%M%S).log
 ```
 benchserving
 ```shell
