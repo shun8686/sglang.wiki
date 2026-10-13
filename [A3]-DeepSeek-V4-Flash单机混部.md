@@ -1,4 +1,5 @@
 # 服务启动参数 - A3
+26.2 B100在61.47.19.66上测试通过
 ```shell
 #!/bin/bash
 
@@ -107,6 +108,65 @@ python3 -m sglang.launch_server \
     --hicache-write-policy write_through \
     --hicache-storage-backend npu_memcache \
     --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5007", "config_store_url":"tcp://127.0.0.1:6007", "log_level":"info", "world_size":16, "protocol": "device_sdma", "dram_size": "10GB"}'
+```
+benchserving
+```shell
+MODEL_PATH="${MODEL_PATH:-/home/weights/DeepSeek-V4-Flash-0731-w8a8}"
+python3 -m sglang.benchmark.serving \
+  --host 127.0.0.1 \
+  --port 30000 \
+  --backend sglang \
+  --dataset-name generated-shared-prefix \
+  --backend sglang \
+  --gsp-num-groups 3 \
+  --gsp-prompts-per-group 32 \
+  --gsp-system-prompt-len 28800 \
+  --gsp-question-len 3200 \
+  --gsp-output-len 1024 \
+  --max-concurrency 32 \
+  --random-range-ratio 1 \
+  --seed 100 \
+  --model $MODEL_PATH \
+  --tokenizer $MODEL_PATH \
+  --warmup-requests 16 \
+  --cache-report
+```
+```
+----------------Cache Hit Details-----------------
+Total prompt tokens:                     3142361
+Total cached tokens:                     2154496
+  Device:                                1224704
+  Host:                                  626688
+  Storage (NpuMemcacheStore):            303104
+Cache hit rate:                          68.6%
+  Device:                                56.8%
+  Host:                                  29.1%
+  Storage (NpuMemcacheStore):            14.1%
+==================================================
+```
+精度
+```shell
+MODEL_PATH=/home/weights/DeepSeek-V4-Flash-0731-w8a8
+
+evalscope eval \
+    --model ${MODEL_PATH} \
+    --api-url http://127.0.0.1:30000/v1 \
+    --api-key EMPTY \
+    --eval-type openai_api \
+    --generation-config '{"max_tokens":120000,"top_p":1,"temperature":1,"timeout":6000,"stream":true,"extra_body":{"chat_template_kwargs":{"thinking":true}}}' \
+    --datasets gpqa_diamond \
+    --dataset-args '{"gpqa_diamond":{"local_path":"/home/d00662834/datasets/gpqa","subset_list":["gpqa_diamond"]}}' \
+    --eval-batch-size 32 \
+    --ignore-errors \
+    --work-dir ./gpqa/
+```
+```
+┌─────────────────────────────┬──────────────┬────────────┬──────────────┬───────┬─────────┐
+│ Model                       │ Dataset      │ Metric     │ Subset       │   Num │ Score   │
+├─────────────────────────────┼──────────────┼────────────┼──────────────┼───────┼─────────┤
+│ DeepSeek-V4-Flash-0731-w8a8 │ GPQA-Diamond │ Accuracy ↑ │ gpqa_diamond │   198 │ 90.4%   │
+└─────────────────────────────┴──────────────┴────────────┴──────────────┴───────┴─────────┘
+
 ```
 
 # 服务启动参数 - A3 - 极光
