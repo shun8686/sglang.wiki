@@ -111,7 +111,7 @@ python3 -m sglang.launch_server --model-path ${MODEL_PATH} \
     --hicache-ratio 2 \
     --hicache-write-policy write_through \
     --hicache-storage-backend npu_memcache \
-    --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5007", "config_store_url":"tcp://127.0.0.1:6007", "log_level":"info", "world_size":4, "protocol": "device_sdma", "dram_size": "30GB"}' \
+    --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5007", "config_store_url":"tcp://127.0.0.1:6007", "log_level":"info", "world_size":4, "protocol": "device_urma", "dram_size": "30GB"}' \
         
     2>&1 | tee sglang_server__$(date +%Y%m%d_%H%M%S).log
 ```
