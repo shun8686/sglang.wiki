@@ -1,5 +1,9 @@
 ```shell
 #!/bin/bash
+
+# 四卡混部
+export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3
+
 echo performance | tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
 sysctl -w vm.swappiness=0
 sysctl -w kernel.numa_balancing=0
@@ -21,7 +25,6 @@ export SGLANG_DEFAULT_THINKING=1
 export SGLANG_DSV4_REASONING_EFFORT=max
 
 #HCCL deepep
-export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3
 export DEEPEP_HCCL_BUFFSIZE=2048
 export HCCL_SOCKET_IFNAME=lo
 export GLOO_SOCKET_IFNAME=lo
@@ -53,17 +56,10 @@ export SGLANG_OPT_DEEPGEMM_HC_PRENORM=False
 export SGLANG_OPT_USE_TILELANG_MHC_POST=False
 export SGLANG_OPT_FP8_WO_A_GEMM=False
 
-#export PYTHONPATH=/home/l00567497/sglang/python:$PYTHONPATH
 export MODEL_PATH=/mnt/share/weight/DeepSeek-V4-Flash-0731/
-
-# PLOG
-export COLLECT_LOGS_PATH=/mnt/share/y30082119/plog  # 设置用于收集日志的环境路径变量
-rm -rf "$COLLECT_LOGS_PATH"
-mkdir "$COLLECT_LOGS_PATH"
 
 export ASCEND_SLOG_PRINT_TO_STDOUT=0  # 1/0 Plog是否打屏（推荐为0）
 export ASCEND_GLOBAL_LOG_LEVEL=3  # 日志等级 0: debug 1: info 2: warning 3: error
-export ASCEND_PROCESS_LOG_PATH="$COLLECT_LOGS_PATH"  # 设置Plog存储路径
 
 # perfermance
 export SGLANG_ENABLE_OVERLAP_PLAN_STREAM=1
@@ -77,7 +73,6 @@ export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=256
 export SGLANG_RAGGED_VERIFY_MODE=static
 export SGLANG_DSPARK_FAST_KERNEL=0
 export SGLANG_DSPARK_FAST_SAMPLING=0
-#export LD_LIBRARY_PATH=/home/lph/build:$LD_LIBRARY_PATH
 export SGLANG_DSPARK_A5_EXTRA_OPS_SO=/usr/local/Ascend/extra-ops/vllm_ascend_C.cpython-312-aarch64-linux-gnu.so
 export ASCEND_CUSTOM_OPP_PATH=/usr/local/Ascend/extra-ops/vendors/custom_transformer/:$ASCEND_CUSTOM_OPP_PATH
 export LD_LIBRARY_PATH=/usr/local/Ascend/extra-ops/vendors/custom_transformer/op_api/lib:$LD_LIBRARY_PATH
@@ -111,7 +106,6 @@ python3 -m sglang.launch_server --model-path ${MODEL_PATH} \
     --hicache-ratio 2 \
     --hicache-write-policy write_through \
     --hicache-storage-backend npu_memcache \
-    --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5007", "config_store_url":"tcp://127.0.0.1:6007", "log_level":"info", "world_size":4, "protocol": "device_urma", "dram_size": "30GB"}' \
-        
+    --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5007", "config_store_url":"tcp://127.0.0.1:6007", "log_level":"info", "world_size":4, "protocol": "device_urma", "dram_size": "30GB"}' \        
     2>&1 | tee sglang_server__$(date +%Y%m%d_%H%M%S).log
 ```
