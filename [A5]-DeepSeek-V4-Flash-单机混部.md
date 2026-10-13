@@ -1,3 +1,4 @@
+# A5 - 原始
 ```shell
 #!/bin/bash
 
