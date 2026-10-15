@@ -1,10 +1,8 @@
+A5四卡混部
+B102在141.61.45.113上执行通过
 # A5 - 原始
 ```shell
 #!/bin/bash
-
-# 四卡混部
-export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3
-
 echo performance | tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
 sysctl -w vm.swappiness=0
 sysctl -w kernel.numa_balancing=0
@@ -26,6 +24,7 @@ export SGLANG_DEFAULT_THINKING=1
 export SGLANG_DSV4_REASONING_EFFORT=max
 
 #HCCL deepep
+export ASCEND_RT_VISIBLE_DEVICES=4,5,6,7
 export DEEPEP_HCCL_BUFFSIZE=2048
 export HCCL_SOCKET_IFNAME=lo
 export GLOO_SOCKET_IFNAME=lo
@@ -57,6 +56,7 @@ export SGLANG_OPT_DEEPGEMM_HC_PRENORM=False
 export SGLANG_OPT_USE_TILELANG_MHC_POST=False
 export SGLANG_OPT_FP8_WO_A_GEMM=False
 
+#export PYTHONPATH=/home/l00567497/sglang/python:$PYTHONPATH
 export MODEL_PATH=/mnt/share/weight/DeepSeek-V4-Flash-0731/
 
 export ASCEND_SLOG_PRINT_TO_STDOUT=0  # 1/0 Plog是否打屏（推荐为0）
@@ -79,13 +79,14 @@ export ASCEND_CUSTOM_OPP_PATH=/usr/local/Ascend/extra-ops/vendors/custom_transfo
 export LD_LIBRARY_PATH=/usr/local/Ascend/extra-ops/vendors/custom_transformer/op_api/lib:$LD_LIBRARY_PATH
 
 python3 -m sglang.launch_server --model-path ${MODEL_PATH} \
+    --max-total-tokens 65536 \
     --page-size 128 \
     --tp-size 4 \
     --trust-remote-code \
     --attention-backend dsv4 \
     --device npu \
     --watchdog-timeout 9000 \
-    --host 0.0.0.0 --port 8001 \
+    --host 0.0.0.0 --port 31000 \
     --mem-fraction-static 0.66 \
     --max-running-requests 128 \
     --chunked-prefill-size 131072 \
@@ -107,6 +108,42 @@ python3 -m sglang.launch_server --model-path ${MODEL_PATH} \
     --hicache-ratio 2 \
     --hicache-write-policy write_through \
     --hicache-storage-backend npu_memcache \
-    --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5007", "config_store_url":"tcp://127.0.0.1:6007", "log_level":"info", "world_size":4, "protocol": "device_urma", "dram_size": "30GB"}' \        
+    --hicache-storage-backend-extra-config '{"meta_service_url":"tcp://127.0.0.1:5006", "config_store_url":"tcp://127.0.0.1:6006", "log_level":"info", "world_size":4, "protocol": "device_urma", "dram_size": "30GB"}' \
+
     2>&1 | tee sglang_server__$(date +%Y%m%d_%H%M%S).log
+```
+
+```shell
+MODEL_PATH="${MODEL_PATH:-/mnt/share/weight/DeepSeek-V4-Flash-0731}"
+python3 -m sglang.benchmark.serving \
+  --host 127.0.0.1 \
+  --port 31000 \
+  --backend sglang \
+  --dataset-name generated-shared-prefix \
+  --backend sglang \
+  --gsp-num-groups 3 \
+  --gsp-prompts-per-group 32 \
+  --gsp-system-prompt-len 28800 \
+  --gsp-question-len 3200 \
+  --gsp-output-len 1024 \
+  --max-concurrency 32 \
+  --random-range-ratio 1 \
+  --seed 100 \
+  --model $MODEL_PATH \
+  --tokenizer $MODEL_PATH \
+  --warmup-requests 1 \
+  --cache-report
+```
+```
+----------------Cache Hit Details-----------------
+Total prompt tokens:                     3142361
+Total cached tokens:                     2627584
+  Device:                                1196032
+  Host:                                  1216512
+  Storage (NpuMemcacheStore):            215040
+Cache hit rate:                          83.6%
+  Device:                                45.5%
+  Host:                                  46.3%
+  Storage (NpuMemcacheStore):            8.2%
+==================================================
 ```
