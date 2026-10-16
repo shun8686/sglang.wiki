@@ -77,7 +77,7 @@ metaservice_config.json的内容：
 4、dram_size：这是每个rank贡献出来多少，一般设10GB~30GB，rank多的话设置小一点。  
    （更准确点计算，在主机上执行free -g 看当前单节点可用内存，单节点可用内存除以单节点rank数，就得到最大可用dram大小，但实际L3可以的空间还要去掉L2占用，所以要小，如果执行free -g可用内存本就不足，可以限制清理内存碎片：sync && echo 1 | sudo tee /proc/sys/vm/drop_caches）
 <img width="1231" height="96" alt="image" src="https://github.com/user-attachments/assets/1a514a62-dd15-4473-9cd6-c0872634b985" />  
-例如A3环境，单节点tp-size=16, 则554/16 = 34，dram_size设成30GB
+例如A3环境，单节点tp-size=16, 则554/16 = 34，dram_size设成30GB以下
 
 ### 2.2 FAQ
 1）执行free -g 如可用内存过小，可以先清理节点内存碎片  
