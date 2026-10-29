@@ -1,4 +1,4 @@
-# 设计
+# 一、设计
 ## 1. 背景
 
 PD 分离（Prefill/Decode disaggregation）下，Prefill 实例算完首 token 后要把 KV Cache 跨机/跨卡搬到 Decode 实例。这条"KV Transfer"链路分为：
@@ -147,7 +147,7 @@ sglang serve ... --disaggregation-transfer-backend mooncake
 - **新方案**：sglang 侧 `distributed/device_communicators/mooncake_transfer_engine.py`（ascend 开关）→ Mooncake 分支 `mooncake-integration/transfer_engine/transfer_engine_py.cpp`（python 绑定）→ `mooncake-transfer-engine/src/transfer_engine.cpp`（`MC_USE_TENT` 分流）→ `tent/src/runtime/transport_loader.cpp`（memfabric enable）→ `tent/src/transport/memfabric/memfabric_transport.cpp` + `memfabric_under_api.cpp` → memfabric 仓 `src/smem/csrc/smem_trans/`。设计文档：`docs/source/design/transfer-engine/transport/memfabric_transport.md`。
 
 
-# 测试
+# 二、测试
 # NPU KV Transfer 新方案：sglang 侧测试方案
 
 > 范围：**仅 sglang 仓**（`--disaggregation-transfer-backend mooncake` + `ENABLE_ASCEND_TRANSFER_WITH_MOONCAKE` 的 Mooncake + MemFabric 路径）。
