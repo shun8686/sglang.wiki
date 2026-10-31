@@ -5,6 +5,10 @@ prefill
 
 #export PYTHONPATH=/home/d00662834/code/b010/python:$PYTHONPATH
 
+MODEL_PATH=/home/weights/DeepSeek-V4-Flash-0731-w8a8
+
+P_IP='61.47.19.68'
+
 unset http_proxy
 unset https_proxy
 unset HTTP_PROXY
@@ -52,11 +56,7 @@ export SGLANG_DSPARK_FAST_SAMPLING=0
 export SGLANG_DSPARK_ENABLE_MULTI_STREAM=0
 export SGLANG_DSPARK_QUANT_AUDIT=1
 
-MODEL_PATH=/home/weights/DeepSeek-V4-Flash-0731-w8a8
-
 export DEEP_NORMAL_MODE_USE_INT8_QUANT=1
-
-P_IP='61.47.19.68'
 
 export ASCEND_MF_STORE_URL="tcp://${P_IP}:24669"
 export SGLANG_DISAGGREGATION_BOOTSTRAP_TIMEOUT=1800
