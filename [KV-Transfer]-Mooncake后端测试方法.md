@@ -42,6 +42,17 @@ export MC_USE_TENT=1
 export MC_TENT_CONF="$ROOT/memfabric_tent.json"
 export ENABLE_ASCEND_TRANSFER_WITH_MOONCAKE=true
 ```
+注意协议配置：
+A2：
+export MF_PROTOCOL=device_rdma
+export MF_HYBM_RDMA_USE_HCOMM=1
+
+A3:
+A3默认使用：export MF_PROTOCOL=device_sdma
+A3如使用device_rdma使用环境变量：MF_STORE_PROTOCOL=device_rdma，环境需要有ROCE网络
+
+A5: 
+export MF_PROTOCOL=device_urma
 
 4、启动参数修改  
 ```shell
