@@ -3,6 +3,7 @@
 1、去掉老方案的MF环境变量ASCEND_MF_STORE_URL  
 
 2、创建配置文件memfabric_tent.json  
+rpc_server_hostname取值替换为本机主机名或 IP  
 ```json
 {
   "metadata_type": "p2p",
@@ -27,8 +28,14 @@
     "transports": ["memfabric"]
   }]
 }
-
 ```
+字段 | 说明
+-- | --
+metadata_type | p2p 表示点对点元数据交换，无需独立 metadata server
+rpc_server_hostname | Tent RPC 绑定的本机主机名或 IP
+rpc_server_port | 0 表示随机端口
+transports.memfabric.enable | 启用 MemFabric，其余传输应显式设为 false
+policy[].transports | 策略中只允许使用 memfabric
 
 3、增加环境变量  
 ```shell
@@ -37,10 +44,13 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 MOONCAKE_PACKAGE_DIR="$(python3 -c 'import pathlib,mooncake; print(pathlib.Path(mooncake.__file__).parent)' | tail -1)"
 MEMFABRIC_PACKAGE_DIR="$(python3 -c 'import pathlib,memfabric_hybrid; print(pathlib.Path(memfabric_hybrid.__file__).parent)' | tail -1)"
 export LD_LIBRARY_PATH="$MEMFABRIC_PACKAGE_DIR/lib:$MOONCAKE_PACKAGE_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-export MF_PROTOCOL=device_sdma
 export MC_USE_TENT=1
 export MC_TENT_CONF="$ROOT/memfabric_tent.json"
+export MF_PROTOCOL=device_sdma
+export MF_TRANSFER_TIMEOUT=10000
 export ENABLE_ASCEND_TRANSFER_WITH_MOONCAKE=true
+# 清理可能改变传输路径的遗留配置
+unset MC_FORCE_TCP MF_DATA_OP_TYPE SGLANG_MF_SPLIT_PROTOCOLS
 ```
 注意协议配置：
 A2：
