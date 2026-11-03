@@ -1,14 +1,12 @@
 # 脚本 - 待验证
 ```
 #!/bin/bash
+# Usage: bash start_pd_w8a8_lc.sh [server|router]
 
-# CANN environment
-source /usr/local/Ascend/cann-9.1.0/opp/vendors/customize/bin/set_env.bash
-source /usr/local/Ascend/nnal/atb/set_env.sh
+#export PYTHONPATH=/home/p00931643/ll/python:${PYTHONPATH:-}
 
 MODEL_PATH=/home/weights/GLM-5.3-Flash-W8A8-0907
 
-# Usage: bash start_pd_w8a8_lc.sh [server|router]
 # Node IPs
 PREFILL_IP='61.47.19.70'
 DECODE_IP='61.47.19.71'
@@ -18,13 +16,14 @@ BOOTSTRAP_PORT=8998
 ROUTER_HOST="$PREFILL_IP"
 ROUTER_PORT=6699
 
+# CANN environment
+source /usr/local/Ascend/cann-9.1.0/opp/vendors/customize/bin/set_env.bash
+source /usr/local/Ascend/nnal/atb/set_env.sh
+
 # Detect local IP
 LOCAL_HOST1=$(hostname -I | awk -F ' ' '{print $1}')
 LOCAL_HOST2=$(hostname -I | awk -F ' ' '{print $2}')
 echo "LOCAL_HOST1=${LOCAL_HOST1} LOCAL_HOST2=${LOCAL_HOST2}"
-
-# Common environment variables
-#export PYTHONPATH=/home/p00931643/ll/python:${PYTHONPATH:-}
 
 # export PYTORCH_NPU_ALLOC_CONF=expandable_segments:True  # NEW: not in separate scripts
 # export STREAMS_PER_DEVICE=32  # NEW: not in separate scripts
