@@ -59,3 +59,6 @@ export MF_PROTOCOL=device_urma
   --disaggregation-transfer-backend mooncake \
 ```
 
+# 附
+## Mooncake（MemFabric版）完整指南
+https://memfabric-hybrid.readthedocs.io/zh-cn/latest/wiki/user_guide/integration/Mooncake-MemFabric-Guide/
