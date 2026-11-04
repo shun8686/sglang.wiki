@@ -201,8 +201,6 @@ python3 -m sglang.launch_server \
   --cuda-graph-bs-decode 1 2 \
   --tokenizer-worker-num 8 \
   --enable-metrics
-done
-
 
 ```
 ## router
