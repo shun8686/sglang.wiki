@@ -6,9 +6,19 @@
 #export PYTHONPATH=/mnt/share/w00889861/sglang/python:$PYTHONPATH
 export ASCEND_RT_VISIBLE_DEVICES=0,1,2,3
 
+P_IP="141.61.94.143"
+D_IP="141.61.45.118"
+export HCCL_SOCKET_IFNAME=enp35s0f2
+export GLOO_SOCKET_IFNAME=data0.173
+
+#MODEL_PATH=/mnt/share/weight/DeepSeek-V4-Flash-0731-W8A8/DeepSeek-V4-Flash-0731-w8a8
+MODEL_PATH=/mnt/share/weight/DeepSeek-V4-Flash-0731/
 
 # ===== Cleanup =====
 unset https_proxy http_proxy HTTPS_PROXY HTTP_PROXY ASCEND_LAUNCH_BLOCKING
+unset HCCL_IF_IP 2>/dev/null || true
+unset HCCL_SOCKET_FAMILY 2>/dev/null || true
+unset RANK_TABLE_FILE 2>/dev/null || true
 
 echo performance | tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
 sysctl -w vm.swappiness=0
@@ -47,27 +57,10 @@ export TRANSFORMERS_VERBOSITY=error
 # [cp]
 export SGLANG_DISAGGREGATION_ALL_CP_RANKS_TRANSFER=1
 
-unset HCCL_IF_IP 2>/dev/null || true
-unset HCCL_SOCKET_FAMILY 2>/dev/null || true
-unset RANK_TABLE_FILE 2>/dev/null || true
-
-# ===== Model Config =====
-#MODEL_PATH=/mnt/share/weight/DeepSeek-V4-Flash-0731-W8A8/DeepSeek-V4-Flash-0731-w8a8
-MODEL_PATH=/mnt/share/weight/DeepSeek-V4-Flash-0731/
-
 export HCCL_HOST_SOCKET_PORT_RANGE=auto
-export GLOO_SOCKET_IFNAME=data0.173
-
-# Prefill 节点 (2 nodes)
-P_IP="141.61.94.143"
-P_IF="enp35s0f2"
-
-D_IP="141.61.45.118"
-D_IF="enp34s0f1"
-
-# ================================================================
-P_DIST_INIT="${P_IP}:5567"
-D_DIST_INIT="${D_IP}:5569"
+export DEEPEP_HCCL_BUFFSIZE=4096
+export SGLANG_ENABLE_WAR_BARRIER=1
+export SGLANG_FORCE_COARSE_WAR_BARRIER=1
 
 # export ASCEND_MF_STORE_URL="tcp://141.61.94.143:31001"
 
@@ -81,11 +74,6 @@ export MC_USE_TENT=1
 export MC_TENT_CONF="$ROOT/memfabric_tent.json"
 export ENABLE_ASCEND_TRANSFER_WITH_MOONCAKE=true
 
-export HCCL_SOCKET_IFNAME="${P_IFS[$i]}"
-export DEEPEP_HCCL_BUFFSIZE=4096
-export SGLANG_ENABLE_WAR_BARRIER=1
-export SGLANG_FORCE_COARSE_WAR_BARRIER=1
-
 python3 -m sglang.launch_server \
       --model-path ${MODEL_PATH} \
       --served-model-name dsv4 \
@@ -93,7 +81,7 @@ python3 -m sglang.launch_server \
       --port 30000 \
       --nnodes 1 \
       --node-rank ${i} \
-      --dist-init-addr ${P_DIST_INIT} \
+      --dist-init-addr ${P_IP}:5567 \
       --tp-size 4 \
       --dp-size 4 \
       --enable-dp-attention \
