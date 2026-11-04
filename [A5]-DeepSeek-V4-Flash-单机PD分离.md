@@ -60,7 +60,7 @@ export DEEPEP_HCCL_BUFFSIZE=4096
 export SGLANG_ENABLE_WAR_BARRIER=1
 export SGLANG_FORCE_COARSE_WAR_BARRIER=1
 
-# export ASCEND_MF_STORE_URL="tcp://${P_IP}:31001"
+# export ASCEND_MF_STORE_URL="tcp://${NODE_IP}:31001"
 
 # ====== Mooncake + TENT + MemFabric ======
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
