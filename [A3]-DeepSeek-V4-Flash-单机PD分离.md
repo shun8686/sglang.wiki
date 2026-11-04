@@ -115,6 +115,11 @@ python3 -m sglang.launch_server --model-path ${MODEL_PATH} \
 	--kv-cache-dtype bfloat16 \
 	--disable-cuda-graph \
 	--load-balance-method total_tokens \
+	--enable-hierarchical-cache \
+	--hicache-io-backend kernel_ascend \
+	--enable-cache-report \
+	--hicache-ratio 2 \
+	--hicache-write-policy write_through \
 	--speculative-algorithm DSPARK \
 	--speculative-draft-model-path "${MODEL_PATH}" \
 	--speculative-draft-model-quantization modelslim \
