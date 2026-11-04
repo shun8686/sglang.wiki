@@ -45,9 +45,6 @@ export SGLANG_OPT_DEEPGEMM_HC_PRENORM=False
 export SGLANG_OPT_USE_TILELANG_MHC_POST=False
 export SGLANG_OPT_FP8_WO_A_GEMM=False
 
-export MF_HYBM_USE_VMM_SEGMENT=1
-export ASCEND_MF_TRANSFER_PROTOCOL="device_urma"
-
 # [DEEPEP]
 export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=35
 export TRANSFORMERS_VERBOSITY=error
@@ -61,6 +58,8 @@ export SGLANG_ENABLE_WAR_BARRIER=1
 export SGLANG_FORCE_COARSE_WAR_BARRIER=1
 
 # export ASCEND_MF_STORE_URL="tcp://${NODE_IP}:31001"
+# export ASCEND_MF_TRANSFER_PROTOCOL="device_urma"
+# export MF_HYBM_USE_VMM_SEGMENT=1
 
 # ====== Mooncake + TENT + MemFabric ======
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -146,9 +145,6 @@ export SGLANG_OPT_DEEPGEMM_HC_PRENORM=False
 export SGLANG_OPT_USE_TILELANG_MHC_POST=False
 export SGLANG_OPT_FP8_WO_A_GEMM=False
 
-export MF_HYBM_USE_VMM_SEGMENT=1
-export ASCEND_MF_TRANSFER_PROTOCOL="device_urma"
-
 # [DEEPEP]
 export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=35
 export TRANSFORMERS_VERBOSITY=error
@@ -163,6 +159,8 @@ export SGLANG_ENABLE_OVERLAP_PLAN_STREAM=1
 export SGLANG_NPU_USE_MULTI_STREAM=1
 
 # export ASCEND_MF_STORE_URL="tcp://${NODE_IP}:31001"
+# export MF_HYBM_USE_VMM_SEGMENT=1
+# export ASCEND_MF_TRANSFER_PROTOCOL="device_urma"
 
 # ====== Mooncake + TENT + MemFabric ======
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
