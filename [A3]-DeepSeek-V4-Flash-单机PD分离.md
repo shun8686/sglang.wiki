@@ -59,7 +59,7 @@ export SGLANG_DSPARK_QUANT_AUDIT=1
 
 export DEEP_NORMAL_MODE_USE_INT8_QUANT=1
 
-export ASCEND_MF_STORE_URL="tcp://${P_IP}:24669"
+# export ASCEND_MF_STORE_URL="tcp://${P_IP}:24669"
 export SGLANG_DISAGGREGATION_BOOTSTRAP_TIMEOUT=1800
 export SGLANG_DISAGGREGATION_WAITING_TIMEOUT=1800
 # PD分离场景，P节点配置了CP后 D节点不配置CP时 需要配置对应参数
@@ -82,6 +82,17 @@ export SGLANG_PROFILE_WITH_STACK=False
 #debug
 export SGLANG_DISAGG_PREFILL_EARLY_SEND_CACHED_PREFIX=1
 
+
+# ====== Mooncake + TENT + MemFabric ======
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+MOONCAKE_PACKAGE_DIR="$(python3 -c 'import pathlib,mooncake; print(pathlib.Path(mooncake.__file__).parent)' | tail -1)"
+MEMFABRIC_PACKAGE_DIR="$(python3 -c 'import pathlib,memfabric_hybrid; print(pathlib.Path(memfabric_hybrid.__file__).parent)' | tail -1)"
+export LD_LIBRARY_PATH="$MEMFABRIC_PACKAGE_DIR/lib:$MOONCAKE_PACKAGE_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export MF_PROTOCOL=device_sdma
+export MC_USE_TENT=1
+export MC_TENT_CONF="$ROOT/memfabric_tent.json"
+export ENABLE_ASCEND_TRANSFER_WITH_MOONCAKE=true
+
 python3 -m sglang.launch_server --model-path ${MODEL_PATH} \
 	--page-size 128 \
 	--tp-size 8 \
@@ -90,7 +101,8 @@ python3 -m sglang.launch_server --model-path ${MODEL_PATH} \
 	--attention-backend dsv4 \
 	--watchdog-timeout 9000 \
 	--host ${P_IP} --port 30000 \
-	--disaggregation-mode prefill --disaggregation-transfer-backend ascend \
+	--disaggregation-mode prefill \
+	--disaggregation-transfer-backend mooncake\
 	--disaggregation-bootstrap-port 8998 \
 	--mem-fraction-static 0.8 \
 	--prefill-max-requests 256 \
@@ -173,7 +185,7 @@ export SGLANG_DSPARK_QUANT_AUDIT_STRICT=0
 
 export DEEP_NORMAL_MODE_USE_INT8_QUANT=1
 
-export ASCEND_MF_STORE_URL="tcp://${P_IP}:24669"
+# export ASCEND_MF_STORE_URL="tcp://${P_IP}:24669"
 export SGLANG_DISAGGREGATION_BOOTSTRAP_TIMEOUT=1800
 export SGLANG_DISAGGREGATION_WAITING_TIMEOUT=1800
 # PD分离场景，P节点配置了CP后 D节点不配置CP时 需要配置对应参数
@@ -188,6 +200,16 @@ export SGLANG_NPU_USE_MULTI_STREAM=1
 export SGLANG_NPU_SPLIT_SHARED_EXPERT_OVERLAP=1
 export SGLANG_DISAGG_PREFILL_EARLY_SEND_CACHED_PREFIX=1
 
+# ====== Mooncake + TENT + MemFabric ======
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+MOONCAKE_PACKAGE_DIR="$(python3 -c 'import pathlib,mooncake; print(pathlib.Path(mooncake.__file__).parent)' | tail -1)"
+MEMFABRIC_PACKAGE_DIR="$(python3 -c 'import pathlib,memfabric_hybrid; print(pathlib.Path(memfabric_hybrid.__file__).parent)' | tail -1)"
+export LD_LIBRARY_PATH="$MEMFABRIC_PACKAGE_DIR/lib:$MOONCAKE_PACKAGE_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export MF_PROTOCOL=device_sdma
+export MC_USE_TENT=1
+export MC_TENT_CONF="$ROOT/memfabric_tent.json"
+export ENABLE_ASCEND_TRANSFER_WITH_MOONCAKE=true
+
 python3 -m sglang.launch_server --model-path ${MODEL_PATH} \
 	--page-size 128 \
 	--tp-size 8 \
@@ -197,7 +219,8 @@ python3 -m sglang.launch_server --model-path ${MODEL_PATH} \
 	--watchdog-timeout 9000 \
 	--host 0.0.0.0 --port 30010 \
 	--mem-fraction-static 0.86 \
-	--disaggregation-mode decode --disaggregation-transfer-backend ascend \
+	--disaggregation-mode decode \
+        --disaggregation-transfer-backend mooncake \
 	--max-running-requests 8 \
 	--dp-size 8 --enable-dp-attention \
 	--moe-a2a-backend deepep --deepep-mode low_latency \
