@@ -225,7 +225,7 @@ python3 -m sglang.launch_server --model-path ${MODEL_PATH} \
 	--host 0.0.0.0 --port 30010 \
 	--mem-fraction-static 0.86 \
 	--disaggregation-mode decode \
-        --disaggregation-transfer-backend mooncake \
+	--disaggregation-transfer-backend mooncake \
 	--max-running-requests 8 \
 	--dp-size 8 --enable-dp-attention \
 	--moe-a2a-backend deepep --deepep-mode low_latency \
