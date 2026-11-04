@@ -1,6 +1,6 @@
 # 脚本
 ## prefill
-```
+```shell
 #!/bin/bash
 
 #export PYTHONPATH=/mnt/share/w00889861/sglang/python:$PYTHONPATH
