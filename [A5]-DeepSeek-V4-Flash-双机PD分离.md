@@ -307,13 +307,6 @@ NUM_NPUS_PER_NODE=8
 P_NNODES=${#P_IPS[@]}
 D_NNODES=${#D_IPS[@]}
 
-# 并行度 (enable-dp-attention 模式下总NPU = TP_SIZE):
-#   P: TP = P_NNODES * 8 = 16, DP4  => DP4TP16, EP16
-#   D: TP = D_NNODES * 8 = 16, DP4  => DP4TP16, EP16
-P_TP_SIZE=$(( P_NNODES * NUM_NPUS_PER_NODE ))
-D_TP_SIZE=$(( D_NNODES * NUM_NPUS_PER_NODE ))
-P_DP_SIZE=4
-D_DP_SIZE=4
 # ================================================================
 
 P_MASTER="${P_IPS[0]}"
@@ -335,17 +328,46 @@ MOONCAKE_PACKAGE_DIR="$(python3 -c 'import pathlib,mooncake; print(pathlib.Path(
 MEMFABRIC_PACKAGE_DIR="$(python3 -c 'import pathlib,memfabric_hybrid; print(pathlib.Path(memfabric_hybrid.__file__).parent)' | tail -1)"
 export LD_LIBRARY_PATH="$MEMFABRIC_PACKAGE_DIR/lib:$MOONCAKE_PACKAGE_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export MC_USE_TENT=1
-#export MC_TENT_CONF="$ROOT/memfabric_tent.json"
 export MF_PROTOCOL=device_urma
 export MF_TRANSFER_TIMEOUT=10000
 export ENABLE_ASCEND_TRANSFER_WITH_MOONCAKE=true
-# 清理可能改变传输路径的遗留配置
-unset MC_FORCE_TCP MF_DATA_OP_TYPE SGLANG_MF_SPLIT_PROTOCOLS
+
+# ===== 按节点 IP 动态生成 memfabric TENT 配置 ===================
+gen_tent_conf() {
+  local ip="$1"
+  local conf="$ROOT/memfabric_tent_${ip}.json"
+  cat > "${conf}" <<EOF
+{
+  "metadata_type": "p2p",
+  "rpc_server_hostname": "${ip}",
+  "rpc_server_port": 0,
+  "log_level": "info",
+  "transports": {
+    "memfabric": {"enable": true},
+    "ascend_direct": {"enable": false},
+    "rdma": {"enable": false},
+    "tcp": {"enable": false},
+    "shm": {"enable": false},
+    "gds": {"enable": false},
+    "hp_tcp": {"enable": false},
+    "fabric": {"enable": false},
+    "mnnvl": {"enable": false},
+    "nvlink": {"enable": false}
+  },
+  "policy": [{
+    "name": "default_memory",
+    "segment_type": "memory",
+    "transports": ["memfabric"]
+  }]
+}
+EOF
+}
 
 # ===== Launch Prefill nodes ====================================
 for i in "${!P_IPS[@]}"; do
   if [[ "$LOCAL_HOST1" == "${P_IPS[$i]}" || "$LOCAL_HOST2" == "${P_IPS[$i]}" ]]; then
 
+    gen_tent_conf "${P_IPS[$i]}"
     export MC_TENT_CONF="$ROOT/memfabric_tent_${P_IPS[$i]}.json"
     echo "MC_TENT_CONF=${MC_TENT_CONF}"
 
@@ -365,8 +387,6 @@ for i in "${!P_IPS[@]}"; do
     echo "local IPs       : ${LOCAL_HOST1} ${LOCAL_HOST2}"
     echo "dist-init-addr  : ${P_DIST_INIT}"
     echo "nnodes          : ${P_NNODES}"
-    echo "tp-size         : ${P_TP_SIZE}"
-    echo "dp-size         : ${P_DP_SIZE}"
     echo "HCCL interface  : ${HCCL_SOCKET_IFNAME}"
     echo "GLOO interface  : ${GLOO_SOCKET_IFNAME}"
     echo "boostrap        : $((8998+$i))"
@@ -415,6 +435,7 @@ done
 for i in "${!D_IPS[@]}"; do
   if [[ "$LOCAL_HOST1" == "${D_IPS[$i]}" || "$LOCAL_HOST2" == "${D_IPS[$i]}" ]]; then
 
+    gen_tent_conf "${D_IPS[$i]}"
     export MC_TENT_CONF="$ROOT/memfabric_tent_${D_IPS[$i]}.json"
     echo "MC_TENT_CONF=${MC_TENT_CONF}"
 
@@ -434,8 +455,6 @@ for i in "${!D_IPS[@]}"; do
     echo "local IPs       : ${LOCAL_HOST1} ${LOCAL_HOST2}"
     echo "dist-init-addr  : ${D_DIST_INIT}"
     echo "nnodes          : ${D_NNODES}"
-    echo "tp-size         : ${D_TP_SIZE}"
-    echo "dp-size         : ${D_DP_SIZE}"
     echo "HCCL interface  : ${HCCL_SOCKET_IFNAME}"
     echo "GLOO interface  : ${GLOO_SOCKET_IFNAME}"
     echo "========================================"
@@ -481,9 +500,9 @@ exit 1
 # # ===== Router (在独立节点或任一 P/D 节点上手动执行) ============
 # python -m sglang_router.launch_router \
 #     --pd-disaggregation --policy cache_aware \
-#     --prefill http://141.61.133.106:30000 \
-#     --decode http://141.61.133.108:30000 \
-#     --host 141.61.133.106 --port 6611
+#     --prefill http://141.61.81.110:30000 \
+#     --decode http://141.61.81.109:30000 \
+#     --host 141.61.81.110 --port 6699
 
 ```
 
