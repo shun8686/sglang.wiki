@@ -73,7 +73,7 @@ export MF_PROTOCOL=device_urma
 ## Mooncake（MemFabric版）完整指南
 https://memfabric-hybrid.readthedocs.io/zh-cn/latest/wiki/user_guide/integration/Mooncake-MemFabric-Guide/
 ## Mooncake 安装包
-https://github.com/kvcache-ai/Mooncake/releases
+https://github.com/kvcache-ai/Mooncake/releases  
 取包：mooncake_transfer_engine_memfabric-0.3.14-cp312-cp312-manylinux_2_35_aarch64.whl
 
 
