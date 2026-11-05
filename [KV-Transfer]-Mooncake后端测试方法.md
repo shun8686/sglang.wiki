@@ -3,7 +3,7 @@
 1、去掉老方案的MF环境变量ASCEND_MF_STORE_URL  
 
 2、创建配置文件memfabric_tent.json  
-rpc_server_hostname取值替换为本机主机名或 IP  
+默认只需将rpc_server_hostname取值替换为本机IP  
 ```json
 {
   "metadata_type": "p2p",
