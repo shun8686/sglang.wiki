@@ -2,15 +2,8 @@
 ```shell
 #!/bin/bash
 
-# export PYTHONPATH=/mnt/share/l00850654/code/sglang/python:$PYTHONPATH
-
 # ===== Cleanup =====
 unset https_proxy http_proxy HTTPS_PROXY HTTP_PROXY ASCEND_LAUNCH_BLOCKING
-
-#pkill -9 python  2>/dev/null || true
-pkill -9 sglang 2>/dev/null || true
-pkill -9 VLLM   2>/dev/null || true
-
 
 # ===== Environment =====
 echo performance | tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
@@ -53,10 +46,6 @@ MODEL_PATH=/mnt/share/weight/DeepSeek-V4-Flash-0731
 SERVED_MODEL_NAME=dsv4
 
 # ===== Cluster Config ===========================================
-# 每组 2 节点, 每节点 8 NPU => 16 NPU / 组
-# 并行策略: DP4 x TP4 = 16 (attention/dense), EP16 (MoE all-to-all)
-# ================================================================
-
 export HCCL_HOST_SOCKET_PORT_RANGE=auto
 export GLOO_SOCKET_IFNAME=data0.173
 
@@ -251,13 +240,31 @@ exit 1
 ```shell
 #!/bin/bash
 
+# ===== Model Config =====
+MODEL_PATH=/mnt/share/weight/DeepSeek-V4-Flash-0731
+
+# ===== Cluster Config ===========================================
+export HCCL_HOST_SOCKET_PORT_RANGE=auto
+export GLOO_SOCKET_IFNAME=data0.3001
+
+# Prefill 节点
+P_IPS=(
+  "141.61.81.110"
+)
+P_IFS=(
+  "enp34s0f1"
+)
+
+# Decode 节点
+D_IPS=(
+  "141.61.81.109"
+)
+D_IFS=(
+  "enp34s0f1"
+)
+
 # ===== Cleanup =====
 unset https_proxy http_proxy HTTPS_PROXY HTTP_PROXY ASCEND_LAUNCH_BLOCKING
-
-#pkill -9 python  2>/dev/null || true
-#pkill -9 sglang 2>/dev/null || true
-#pkill -9 VLLM   2>/dev/null || true
-
 
 # ===== Environment =====
 echo performance | tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
@@ -268,9 +275,6 @@ source /usr/local/Ascend/ascend-toolkit/latest/opp/vendors/custom_transformer/bi
 source /usr/local/Ascend/ascend-toolkit/latest/set_env.sh
 source /usr/local/Ascend/nnal/atb/set_env.sh
 #source /usr/local/memfabric_hybrid/set_env.sh
-
-# ===== Environment =====
-#export PYTHONPATH=/mnt/share/w00889861/sglang/python:$PYTHONPATH
 
 export PYTORCH_NPU_ALLOC_CONF=expandable_segments:True
 export STREAMS_PER_DEVICE=32
@@ -288,12 +292,6 @@ export SGLANG_OPT_DEEPGEMM_HC_PRENORM=False
 export SGLANG_OPT_USE_TILELANG_MHC_POST=False
 export SGLANG_OPT_FP8_WO_A_GEMM=False
 
-
-# export HCCL_CONNECT_TIMEOUT=300
-# export HCCL_EXEC_TIMEOUT=68
-# export HCCL_OP_EXPANSION_MODE=AIV
-# export ACL_DEVICE_SYNC_TIMEOUT=60
-
 #export MF_HYBM_USE_VMM_SEGMENT=1
 #export ASCEND_MF_TRANSFER_PROTOCOL="device_urma"
 
@@ -303,34 +301,6 @@ export SGLANG_DISAGGREGATION_ALL_CP_RANKS_TRANSFER=1
 unset HCCL_IF_IP 2>/dev/null || true
 unset HCCL_SOCKET_FAMILY 2>/dev/null || true
 unset RANK_TABLE_FILE 2>/dev/null || true
-
-# ===== Model Config =====
-MODEL_PATH=/mnt/share/weight/DeepSeek-V4-Flash-0731
-SERVED_MODEL_NAME=dsv4
-
-# ===== Cluster Config ===========================================
-# 每组 2 节点, 每节点 8 NPU => 16 NPU / 组
-# 并行策略: DP4 x TP4 = 16 (attention/dense), EP16 (MoE all-to-all)
-# ================================================================
-
-export HCCL_HOST_SOCKET_PORT_RANGE=auto
-export GLOO_SOCKET_IFNAME=data0.3001
-
-# Prefill 节点 (2 nodes)
-P_IPS=(
-  "141.61.81.110"
-)
-P_IFS=(
-  "enp34s0f1"
-)
-
-# Decode 节点 (2 nodes)
-D_IPS=(
-  "141.61.81.109"
-)
-D_IFS=(
-  "enp34s0f1"
-)
 
 NUM_NPUS_PER_NODE=8
 
@@ -352,7 +322,8 @@ P_DIST_INIT="${P_MASTER}:5567"
 D_DIST_INIT="${D_MASTER}:5569"
 
 #--enable-prefill-cp --cp-strategy interleave \
-#export ASCEND_MF_STORE_URL="tcp://141.61.81.110:31001"
+# export ASCEND_MF_STORE_URL="tcp://${P_MASTER}:31001"
+
 # export ASCEND_MF_LOG_LEVEL=2
 # ===== Auto-detect node by matching local IPs ==================
 LOCAL_HOST1=$(hostname -I | awk '{print $1}')
@@ -403,7 +374,7 @@ for i in "${!P_IPS[@]}"; do
 
     python3 -m sglang.launch_server \
       --model-path ${MODEL_PATH} \
-      --served-model-name "${SERVED_MODEL_NAME}" \
+      --served-model-name dsv4 \
       --host 0.0.0.0 \
       --port 30000 \
       --nnodes ${P_NNODES} \
@@ -471,7 +442,7 @@ for i in "${!D_IPS[@]}"; do
 
     python3 -m sglang.launch_server \
       --model-path ${MODEL_PATH} \
-      --served-model-name "${SERVED_MODEL_NAME}" \
+      --served-model-name dsv4 \
       --host 0.0.0.0 \
       --port 30000 \
       --nnodes ${D_NNODES} \
@@ -515,5 +486,6 @@ exit 1
 #     --host 141.61.133.106 --port 6611
 
 ```
+
 
 
