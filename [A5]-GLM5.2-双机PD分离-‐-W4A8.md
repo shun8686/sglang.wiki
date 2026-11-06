@@ -5,6 +5,7 @@
 
 # ===== Model Config =====
 MODEL_PATH=/mnt/share/GLM-5.2-W4A8C8-A5-0731-copy
+#MODEL_PATH=/mnt/share/weights/GLM-5.2-W4A8C8-A5-0731
 
 export GLOO_SOCKET_IFNAME=data0.3001
 
