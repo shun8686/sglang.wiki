@@ -1,4 +1,4 @@
-# Mooncake
+# A5 - 双机PD Mooncake
 拿GLM-5.2-W4A8C8-A5单机脚本自行修改得到
 ```
 #!/bin/bash
