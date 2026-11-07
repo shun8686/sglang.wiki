@@ -5,9 +5,9 @@
 #export PYTHONPATH=/home/luochen/glm/sglang_glm53/sglang/python:$PYTHONPATH
 
 # p节点IP
-P_IP=('61.47.19.68' '61.47.19.70')
+P_IP=('61.47.19.68' '61.47.19.69')
 # D节点IP D节点首节点IP
-D_IP=('61.47.19.71' '61.47.19.76')
+D_IP=('61.47.19.70' '61.47.19.71')
 
 MODEL_PATH=/home/weights/GLM-5.3-w8a8
 # MODEL_PATH=/home/weights/GLM-5.2-w8a8
