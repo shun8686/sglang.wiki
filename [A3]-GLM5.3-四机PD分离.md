@@ -1,4 +1,5 @@
-# 脚本 - 待验证
+# 脚本 - 原始
+在61.47.19.68 69 70 71上跑通
 ```
 #!/bin/bash
 
@@ -146,10 +147,8 @@ exit 1
 python -m sglang_router.launch_router \
 --pd-disaggregation --policy cache_aware \
 --prefill http://61.47.19.68:30000 8998 \
---decode http://61.47.19.71:30000 \
---host 0.0.0.0 --port 6699 \
---queue-timeout-secs 300 \
---prometheus-port 9301
+--decode http://61.47.19.70:30000 \
+--host 0.0.0.0 --port 6699
 ```
 
 # mooncake后端
