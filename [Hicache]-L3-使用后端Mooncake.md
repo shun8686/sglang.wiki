@@ -16,6 +16,7 @@ export MC_TENT_CONF=/tmp/memfabric_tent.json"
 export SGLANG_HICACHE_MOONCAKE_REUSE_TE=0
 export MF_TRANSFER_TIMEOUT=10000
 
+        --enable-cache-report
         --enable-hierarchical-cache
         --hicache-size 2
         --hicache-io-backend kernel_ascend
@@ -23,7 +24,8 @@ export MF_TRANSFER_TIMEOUT=10000
         --hicache-write-policy write_through
         --hicache-storage-prefetch-policy wait_complete
         --hicache-storage-backend mooncake
-        --hicache-storage-backend-extra-config "$l3_config"
-        --enable-cache-report
+        --hicache-storage-backend-extra-config '{"master_server_address":"127.0.0.1:50290","master_metrics_port":19290,"metadata_server": "P2PHANDSHAKE",
+    "protocol": "ascend","global_segment_size": "16gb", "local_hostname": "127.0.0.1","extra_backend_tag": "pd-1p1d-glm52"}'
+
 ```
 
