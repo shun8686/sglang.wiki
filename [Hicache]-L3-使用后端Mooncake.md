@@ -55,11 +55,12 @@ export HCCL_EXEC_TIMEOUT=1800
     --request-timeout-secs 7200
 ```
 
-/tmp/memfabric_tent.json
+/tmp/memfabric_tent.json  
+每个prefill节点都要有
 ```json
 {
     "metadata_type": "p2p",
-    "rpc_server_hostname": "",
+    "rpc_server_hostname": "127.0.0.1",
     "rpc_server_port": 0,
     "log_level": "info",
     "transports": {
@@ -83,3 +84,4 @@ export HCCL_EXEC_TIMEOUT=1800
     ],
 }
 ```
+rpc_server_hostname改成实际POD IP
