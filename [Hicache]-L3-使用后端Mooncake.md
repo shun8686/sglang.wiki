@@ -54,3 +54,32 @@ export HCCL_EXEC_TIMEOUT=1800
 # router 启动参数增加：
     --request-timeout-secs 7200
 ```
+
+/tmp/memfabric_tent.json
+```json
+{
+    "metadata_type": "p2p",
+    "rpc_server_hostname": "",
+    "rpc_server_port": 0,
+    "log_level": "info",
+    "transports": {
+        "memfabric": {"enable": True},
+        "ascend_direct": {"enable": False},
+        "rdma": {"enable": False},
+        "tcp": {"enable": False},
+        "shm": {"enable": False},
+        "gds": {"enable": False},
+        "hp_tcp": {"enable": False},
+        "fabric": {"enable": False},
+        "mnnvl": {"enable": False},
+        "nvlink": {"enable": False},
+    },
+    "policy": [
+        {
+            "name": "default_memory",
+            "segment_type": "memory",
+            "transports": ["memfabric"],
+        }
+    ],
+}
+```
