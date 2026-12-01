@@ -268,8 +268,8 @@ if [[ "${1:-}" == "prefill" ]]; then
     export SGLANG_HOST_IP="$PREFILL_IP"
 
     export MC_USE_TENT=1
-    export MF_PROTOCOL=device_sdma
-    export MF_STORE_PROTOCOL=device_sdma
+    export MF_PROTOCOL=device_urma
+    export MF_STORE_PROTOCOL=device_urma
     export MF_TRANSFER_TIMEOUT=10000
     export MC_TENT_CONF=/tmp/memfabric_tent.json
     export SGLANG_HICACHE_MOONCAKE_REUSE_TE=0
