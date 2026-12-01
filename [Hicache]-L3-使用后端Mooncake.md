@@ -34,7 +34,7 @@ export SGLANG_HICACHE_MOONCAKE_REUSE_TE=0
 ```
 注意一：  
 1、对于多prefill节点，master_server_address的IP改成实际的POD IP;  
-2、global_segment_size的大小是单rank的大小，根据实际调整，过大可能host内存不够；  
+2、global_segment_size的大小是所有rank的总大小，根据实际调整，过大可能host内存不够；  
 3、local_hostname可根据实际填写POD IP；  
 4、extra_backend_tag 按需修改，无特殊要求；  
 
