@@ -18,7 +18,6 @@ DECODE_PORT=18816
 # =========================
 # Network Environment
 # =========================
-cd "$WORK"
 
 unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY
 
@@ -197,7 +196,6 @@ DECODE_PORT=18816
 # =========================
 # Network Environment
 # =========================
-cd "$WORK"
 
 unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY
 
