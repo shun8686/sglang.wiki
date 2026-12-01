@@ -6,8 +6,6 @@ set -eo pipefail
 # =========================
 # Basic Configuration
 # =========================
-WORK=/mnt/share/p00931643
-RUN=/mnt/share/p00931643/glm53_flash_pd_105_113_20261129.ExGjPQ/ep1-baseline-radix-c32
 MODEL_PATH=/mnt/weight/GLM-5.3-Flash-w8a8-mxfp8
 
 PREFILL_IP=141.61.45.105
@@ -48,9 +46,6 @@ source /usr/local/Ascend/ascend-toolkit/set_env.sh
 
 source "$ASCEND_OPP_PATH/vendors/customize/bin/set_env.bash"
 source "$ASCEND_OPP_PATH/vendors/custom_transformer/bin/set_env.bash"
-
-export PYTHONPATH="$RUN/sglang/python:$RUN/kernel-post17${PYTHONPATH:+:$PYTHONPATH}"
-export ASCEND_HOME_PATH="$RUN/cann-memfabric"
 
 unset ASCEND_LAUNCH_BLOCKING
 
