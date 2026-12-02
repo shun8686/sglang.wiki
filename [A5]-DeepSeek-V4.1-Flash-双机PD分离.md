@@ -56,7 +56,7 @@ export SGLANG_COMPRESSOR_DECODE_USE_TRITON=1
 
 export SGLANG_RAGGED_VERIFY_MODE=static
 
-
+export SGLANG_DSPARK_NVLINK_VOCAB_GATHER=0
 
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
